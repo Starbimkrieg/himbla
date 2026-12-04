@@ -1575,8 +1575,8 @@ export class Traffic {
   }
 
   // A straight road inside a settlement's grounds (`loc.paved`: { x0, z0, x1, z1 } in its frame, e.g. the Meridian
-  // Exchange's avenue from plaza to gate arch): bed, ruts and berms, melting in at both ends. Laid after the rings;
-  // nothing drives on it.
+  // Exchange's avenue from plaza to gate arch; `hw` its half width to the edge line, 7.3 unless given: a military base's is
+  // 5): bed, ruts and berms, melting in at both ends. Laid after the rings; nothing drives on it.
   pavedStrip(loc, spec) {
     let { x0, z0, x1, z1 } = spec;
     // a road out to the ring runs a little past where the join's sweeps start (inletFor), at full strength
@@ -1586,12 +1586,12 @@ export class Traffic {
     const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 4));
     const g = [];
     for (let i = 0; i <= n; i++) g.push(this.P.ground(this.w.toWorld(loc, x0 + ((x1 - x0) * i) / n, 0, z0 + ((z1 - z0) * i) / n), new THREE.Vector3()));
-    const { side, cum } = this.frames(g), total = cum[n];
+    const { side, cum } = this.frames(g), total = cum[n], k = (spec.hw || 7.3) / 7.3;
     const base = this.roadGeo.pos.length / 3;
     for (let i = 0; i <= n; i++) {
       const s = cum[i];
       const bf = e ? 1 - smooth((s - e.tq) / 4) : 1;
-      this.stripPush(g[i], side[i], s, 1, smooth(s / 8) * (e ? 1 : smooth((total - s) / 8)), smooth((s - 6) / 10) * (e ? Math.min(1, smooth((e.tq - s) / 6 + 0.5)) : smooth((total - s - 6) / 10)), bf, bf, 0);
+      this.stripPush(g[i], side[i], s, k, smooth(s / 8) * (e ? 1 : smooth((total - s) / 8)), smooth((s - 6) / 10) * (e ? Math.min(1, smooth((e.tq - s) / 6 + 0.5)) : smooth((total - s - 6) / 10)), bf, bf, 0, k);
     }
     this.stripIdx(base, n + 1);
   }

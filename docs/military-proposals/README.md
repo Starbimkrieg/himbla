@@ -14,6 +14,14 @@ game's (Bastion, built from `tools/blender/build_turret.py` at the game's size, 
 standard cargo container), and the dish, flood masts and flag are left out (the dish is Blender already; the masts and flag
 are shared props); their places are kept clear.
 
+## Built (December 2026)
+
+Both drafts are in the game, one per faction, on the revised plan with the gate left out (the wall's gap stays open,
+as asked): `tools/blender/build_military.py` -> `src/assets/military.glb`, the four bases whole, with their colliders, the
+guns' mounts, the turning radar and searchlight, and where the containers, dish, flag and flood masts stand. The plan and
+its layout check moved to `tools/blender/military_plan.py` (this folder's `military_base.py` still renders the drafts
+from it, gate and all). The renders below are the proposals' as picked.
+
 ## Picked: one draft per faction
 
 **Daedalus builds A, Redoubt (the Citadel and the Forward Post); Vostok builds B, Blockhouse (Bastion Vostok-9 and the

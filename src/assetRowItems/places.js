@@ -30,8 +30,8 @@ const science = [
   P('monolith', 'THE MONOLITH', 74, 78, { loc: 'monolith' }),
 ];
 const military = [
-  P('vostok', 'BASTION VOSTOK-9', 195, 199, { loc: 'vostok' }),
-  P('vostok4', 'VOSTOK-4 OUTPOST', 114, 127, { loc: 'vostok4' }),
+  P('vostok', 'BASTION VOSTOK-9', 220, 214, { loc: 'vostok' }),
+  P('vostok4', 'VOSTOK-4 OUTPOST', 140, 134, { loc: 'vostok4' }),
   P('daedalus', 'DAEDALUS CITADEL', 264, 253, { loc: 'daedalus' }),
   P('daedalus2', 'DAEDALUS FORWARD POST', 168, 162, { loc: 'daedalus2' }),
   P('daedalus2.blacksun', 'FORWARD POST + BLACK SUN', 168, 162, { loc: 'daedalus2', over: { blackSun: true } }),

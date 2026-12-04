@@ -11,7 +11,7 @@ import { bendPoint, bendQuat, unbendPoint } from './curve.js';
 import { SUN, frameQuat, arcDist, dirFromAngles, tangent, collectNodes } from './geo.js';
 import { buildCasino } from './casinoWorld.js'; // casino
 import { Traffic } from './traffic.js';
-import { buildHelium, buildMeridian, dressMonolith, buildTown, townSpot, dressIlmb, dressBase, dressArray, ARRAY_DISHES, buildDen, buildPirateCamp, buildRuin, dressScrap, jobTerminal, part as kitPart, dressCasinoLot, settle, powerBlock, keplerHabitat, ilmbWing } from './settlements.js';
+import { buildHelium, buildMeridian, dressMonolith, buildTown, townSpot, dressIlmb, dressMilitary, dressArray, ARRAY_DISHES, buildDen, buildPirateCamp, buildRuin, dressScrap, jobTerminal, part as kitPart, dressCasinoLot, settle, powerBlock, keplerHabitat, ilmbWing } from './settlements.js';
 import { makeProp } from './storyAssets.js';
 import { buildHomeTown } from './hometown.js';
 import { spindleGeometry } from './spindle.js';
@@ -1342,32 +1342,24 @@ export class World {
     this.addFigures(loc, 9, { kind: 'worker', look: () => ({ suit: 0xff9f1c, helmet: 0xffd23f }) });
   }
 
+  // The base whole from Blender (settlements.js dressMilitary: Daedalus's draft A, Vostok's B), its bastions' gun mounts
+  // first; then the outer perimeter guns in the restricted zone, the road out through the wall's gap at +x (traffic.js
+  // pavedStrip, 10 m wide), the dish, the flag
   buildMilitary(loc) {
     const fc = new THREE.Color(FACTIONS[loc.faction].color).getHex();
     const small = !!loc.small;
-    const wallR = small ? 55 : 95, segs = small ? 10 : 14;
-    const B = new Batch();
-    for (let i = 1; i < segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
-      const len = (2 * Math.PI * wallR) / segs * 0.92;
-      this.wallB(B, loc, Math.cos(a) * wallR, Math.sin(a) * wallR, len, 7, 3, 0x5b5870, -a + Math.PI / 2, fc);
-    }
-    // gun bastions evenly round the wall (the gate at angle 0 between two), plus outer perimeter guns
-    // in the restricted zone
-    const nb = small ? 6 : 8;
-    for (let i = 0; i < nb; i++) this.bastion(B, loc, ((i + 0.5) / nb) * Math.PI * 2, wallR, { r: 4.2, h: 8, out: 3.0, ped: 2.0, color: 0x4a4660, trim: fc });
-    B.build(this, loc);
+    const M = dressMilitary(this, loc);
     const outer = small ? 2 : 4;
     for (let i = 0; i < outer; i++) {
       const a = (i / outer) * Math.PI * 2 + 1.2, r = small ? 180 : 290;
       this.mount(loc, Math.cos(a) * r, Math.sin(a) * r, 0, { ground: true });
     }
-    dressBase(this, loc); // command bunker, barracks, searchlight tower, traps, fuel
-    const dish = makeDish(small ? 8 : 12, loc.faction);
-    this.put(dish.root, loc, 30, 30);
+    (loc.paved ||= []).push({ x0: M.data.road0, z0: 0, x1: M.data.road1, z1: 0, hw: 5 });
+    const dish = makeDish(small ? 8 : 12, loc.faction), dp = M.dish.pos;
+    this.put(dish.root, loc, dp.x, dp.z);
     this.addDish(dish, 0.6, loc);
-    for (const c of dish.cols) this.col(loc, { ...c, x: 30 + c.x, z: 30 + c.z });
-    this.flag(loc, 0, small ? 40 : 70, loc.faction === 'vostok' ? [0xff3b5c, 0xffd23f, 0xff3b5c] : [0xc77dff, 0x111111, 0xc77dff], 20);
+    for (const c of dish.cols) this.col(loc, { ...c, x: dp.x + c.x, z: dp.z + c.z });
+    this.flag(loc, M.flag.pos.x, M.flag.pos.z, loc.faction === 'vostok' ? [0xff3b5c, 0xffd23f, 0xff3b5c] : [0xc77dff, 0x111111, 0xc77dff], 20);
     this.addFigures(loc, small ? 4 : 8, { kind: 'soldier', look: () => ({ suit: 0x55607a, helmet: fc, visor: 0x111111 }) });
 
     if (!loc.restricted) return; // (no wall once the Council ceasefire stands the zone down)

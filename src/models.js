@@ -54,6 +54,7 @@ const GLB = {
   fixtures: () => import('./assets/fixtures.glb?inline'),
   rocket: () => import('./assets/rocket.glb?inline'),
   kepler: () => import('./assets/kepler.glb?inline'),
+  military: () => import('./assets/military.glb?inline'),
   hydroponics: () => import('./assets/hydroponics.glb?inline'),
   labs: () => import('./assets/labs.glb?inline'),
   hangar: () => import('./assets/hangar.glb?inline'),
@@ -1078,7 +1079,7 @@ const SHIP_TOON = { trim: 0xd8d4e8, dark: 0x2a2540, metal: 0x8a87a0, steel: 0x55
 const SHIP_FX = new Set(['plume', 'plumeCore', 'lift', 'engine', 'core', 'beacon']); // per-ship materials (they pulse)
 const FLAMES = new Set(['plume', 'plumeCore', 'lift', 'beacon']);
 export async function loadShipParts({ ships } = {}) {
-  const [gltf, sk, wr, rv, ic, ap, lt, cr, ga, di, en, bc, hc, sl, pk, cs, bj, gy, cl, dd, hl, lo, lb, wp, ska, skb, tu, pw, hb, il, fx, rk, kp, ...more] = await Promise.all(['ships', 'skimmer', 'warrig', 'rover', 'interceptor', 'apc', 'landtrain', 'crane', 'garage', 'dish', 'engine', 'briefcase', 'hovercar', 'slots', 'plinko', 'casino', 'blackjack', 'gantry', 'claw', 'duck', 'hall', 'lot', 'lightbike', 'weapons', 'skimmer_a', 'skimmer_b', 'turret', 'power', 'habitat', 'ilmb', 'fixtures', 'rocket', 'kepler', ...ILMB_WINGS, ...DOWNS_FILES, 'zlab'].map((n) => loadGlb(n, n === 'ships' ? ships : undefined)));
+  const [gltf, sk, wr, rv, ic, ap, lt, cr, ga, di, en, bc, hc, sl, pk, cs, bj, gy, cl, dd, hl, lo, lb, wp, ska, skb, tu, pw, hb, il, fx, rk, kp, ml, ...more] = await Promise.all(['ships', 'skimmer', 'warrig', 'rover', 'interceptor', 'apc', 'landtrain', 'crane', 'garage', 'dish', 'engine', 'briefcase', 'hovercar', 'slots', 'plinko', 'casino', 'blackjack', 'gantry', 'claw', 'duck', 'hall', 'lot', 'lightbike', 'weapons', 'skimmer_a', 'skimmer_b', 'turret', 'power', 'habitat', 'ilmb', 'fixtures', 'rocket', 'kepler', 'military', ...ILMB_WINGS, ...DOWNS_FILES, 'zlab'].map((n) => loadGlb(n, n === 'ships' ? ships : undefined)));
   // a root node in a loaded file (`file`.glb), or a load error
   const named = (g, file, name) => {
     const o = g.scene.getObjectByName(name);
@@ -1126,6 +1127,8 @@ export async function loadShipParts({ ships } = {}) {
   for (const o of rk.scene.children) if (o.name.startsWith('rocket_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the Kepler town kit: the hab domes, the town hall, the station pieces (tools/blender/build_kepler.py)
   for (const o of kp.scene.children) if (o.name.startsWith('kepler_')) SHIP_PARTS[o.name] = bakeShip(o);
+  // the military bases, each whole (tools/blender/build_military.py)
+  for (const o of ml.scene.children) if (o.name.startsWith('military_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the ILMB's other wings (tools/blender/build_<name>.py)
   ILMB_WINGS.forEach((name, i) => { SHIP_PARTS[name] = bakeShip(named(more[i], name, name)); });
   const dn = more.slice(ILMB_WINGS.length);
@@ -1934,6 +1937,32 @@ export function keplerModel(name) {
   if (!root) throw new Error(`kepler.glb has no kepler_${name}`);
   const kids = (role) => root.kids.filter((k) => k.role === role);
   return { root, data: root.data, cols: kids('col'), lock: kids('lock')[0] || null, hands: kids('hand') };
+}
+
+// ---- the military bases (build_military.py; docs/military-proposals) ----
+// Roots `military_<draft>_<size>`: a (Redoubt, Daedalus's) or b (Blockhouse, Vostok's), base or post, each a whole base at
+// the origin with its wall's gap at +x (src/settlements.js dressMilitary lays it). Tree: root meshes = everything static;
+// `radar`, `searchlight` = the heads the game turns (their meshes under them); `col` = colliders; `mount` = a gun's seat;
+// `crates` = a container stack (extras `n`, `yaw`); `dish`, `flag`, `mast` = where those stand. Root extras `road0`,
+// `road1`: the road out along +x. Slot `cleared` is graded ground (the caller's material).
+const MILITARY_TOON = {
+  white: 0xf3eee4, light: 0xd8d4e8, metal: 0x8a87a0, steel: 0x55607a, panel: 0x5b5870, roof: 0x3a3550, dark: 0x2a2540,
+  concrete: 0xb8b2cc, regolith: 0x8a8296, cleared: 0x9a94a8, armour: 0x4a4660, slate: 0x6b6f78, cast: 0x9e97ae,
+  hazard: 0xffd23f, tire: 0x1d1a29, plate: 0x7a7690, vostok: 0xff3b5c, daedalus: 0xc77dff,
+};
+const MILITARY_GLOW = { window: 0xfff6a8, lamp: 0xfff6a8, pane: 0xbfefff, redlamp: 0xff2a4a, vostok_lit: 0xff3b5c, daedalus_lit: 0xc77dff };
+export function militarySlot(slot) {
+  if (slot in MILITARY_GLOW) return { color: MILITARY_GLOW[slot], glow: true };
+  return { color: MILITARY_TOON[slot] ?? 0xff00ff, glow: false };
+}
+export function militaryModel(name) {
+  const root = SHIP_PARTS?.[`military_${name}`];
+  if (!root) throw new Error(`military.glb has no military_${name}`);
+  const kids = (role) => root.kids.filter((k) => k.role === role);
+  return {
+    root, data: root.data, cols: kids('col'), mounts: kids('mount'), radar: kids('radar')[0] || null, searchlight: kids('searchlight')[0] || null,
+    crates: kids('crates'), dish: kids('dish')[0] || null, flag: kids('flag')[0] || null, masts: kids('mast'),
+  };
 }
 
 // a baked piece: static root, lamps, turning parts, colliders, turret mounts

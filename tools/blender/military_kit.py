@@ -97,10 +97,188 @@ def stripes(x0, x1, y, z, h=0.4, n=7):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# colliders and the game's marks (build_military.py: BUILD[0] set; no-ops in the drafts). In the current frame, scaled
+# with it (a building built inside scaled(s) gets colliders s times the size).
+
+def _sc():
+    return _M[-1].to_3x3().col[0].length
+
+
+def kbox(x0, y0, z0, x1, y1, z1):
+    if BUILD[0]:
+        s = _sc()
+        _col(((x0 + x1) / 2, min(y0, y1), (z0 + z1) / 2), shape="box", hx=abs(x1 - x0) / 2 * s, hy=abs(y1 - y0) / 2 * s,
+             hz=abs(z1 - z0) / 2 * s, yaw=_yaw())
+
+
+def kslope(x0, x1, za, ya, zb, yb, thick=0.8):
+    """a slab whose top runs from (za, ya) to (zb, yb), za < zb, x0 to x1 wide (kepler_kit cslope, scaled)"""
+    if not BUILD[0]:
+        return
+    s = _sc()
+    p = math.atan2(ya - yb, zb - za)
+    cy, cz = (ya + yb) / 2 - thick / 2 * math.cos(p), (za + zb) / 2 - thick / 2 * math.sin(p)
+    _col(((x0 + x1) / 2, cy - thick / 2, cz), shape="box", hx=abs(x1 - x0) / 2 * s, hy=thick / 2 * s,
+         hz=math.hypot(zb - za, yb - ya) / 2 * s, yaw=_yaw(), pitch=p)
+
+
+def kcyl(x, z, r, y0, y1):
+    if BUILD[0]:
+        s = _sc()
+        _col((x, y0, z), shape="cyl", r=r * s, h=(y1 - y0) * s)
+
+
+def khcyl(x, y, z, r, length):
+    """a cylinder lying along the frame's z"""
+    if BUILD[0]:
+        s = _sc()
+        _col((x, y, z), shape="hcyl", r=r * s, len=length * s, yaw=_yaw())
+
+
+def kstack(r0, r1, y0, y1, n=3, x=0.0, z=0.0):
+    """a steep round (or many-sided) taper from radius r0 at y0 to r1 at y1 as n cylinders, each as wide as its middle"""
+    for i in range(n):
+        ya, yb = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n
+        kcyl(x, z, r0 + (r1 - r0) * (i + 0.5) / n, ya, yb)
+
+
+def _face(a0, a1, b0, b1, y0, y1, out, thick):
+    """one battered face of a frustum (bottom edge a0 a1 at y0, top edge b0 b1 at y1, `out` its outward normal) as slabs
+    lying on it, in bands up the slope so a face narrowing upward isn't overshot at its top corners"""
+    ex, ez = a1[0] - a0[0], a1[1] - a0[1]
+    ln = math.hypot(ex, ez)
+    ex, ez = ex / ln, ez / ln
+    nb = max(1, math.ceil(abs(ln - math.hypot(b1[0] - b0[0], b1[1] - b0[1])) / 1.5))
+    lerp = lambda p, q, t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+    for k in range(nb):
+        ta, tb, tm = k / nb, (k + 1) / nb, (k + 0.5) / nb
+        pa0, pa1 = lerp(a0, b0, ta), lerp(a1, b1, ta)
+        pb0, pb1 = lerp(a0, b0, tb), lerp(a1, b1, tb)
+        pm0, pm1 = lerp(a0, b0, tm), lerp(a1, b1, tm)
+        ma = ((pa0[0] + pa1[0]) / 2, (pa0[1] + pa1[1]) / 2)
+        mb = ((pb0[0] + pb1[0]) / 2, (pb0[1] + pb1[1]) / 2)
+        w = math.hypot(pm1[0] - pm0[0], pm1[1] - pm0[1])
+        dz = (mb[0] - ma[0]) * out[0] + (mb[1] - ma[1]) * out[1]          # (negative: the face leans in)
+        dx = (mb[0] - ma[0]) * ex + (mb[1] - ma[1]) * ez
+        ya, yb = y0 + (y1 - y0) * ta, y0 + (y1 - y0) * tb
+        # the frame: origin at the band's foot, +z out of the face, +x along the edge (yaw maps +x to (cos, -sin))
+        yaw = math.atan2(out[0], out[1])
+        with at(ma[0], ma[1], yaw):
+            sx = 1 if (math.cos(yaw) * ex - math.sin(yaw) * ez) > 0 else -1
+            xc = sx * dx / 2
+            if dz < -0.02:
+                kslope(xc - w / 2, xc + w / 2, dz, yb, 0.0, ya, thick)
+            else:
+                kbox(xc - w / 2, ya, -thick, xc + w / 2, yb, 0.0)
+
+
+def kfrustum(bot, top, y0, y1, thick=0.8, cap=True):
+    """colliders for frustum(bot, top, y0, y1): each face, and its top (a box over a four-sided top's bounds, else a
+    cylinder at the top's inscribed radius)"""
+    if not BUILD[0]:
+        return
+    n = len(bot)
+    cx, cz = sum(p[0] for p in bot) / n, sum(p[1] for p in bot) / n
+    for i in range(n):
+        a0, a1 = bot[i], bot[(i + 1) % n]
+        ex, ez = a1[0] - a0[0], a1[1] - a0[1]
+        ln = math.hypot(ex, ez)
+        if ln < 1e-6:
+            continue
+        nx, nz = ez / ln, -ex / ln
+        if nx * (a0[0] - cx) + nz * (a0[1] - cz) < 0:
+            nx, nz = -nx, -nz
+        _face(a0, a1, top[i], top[(i + 1) % n], y0, y1, (nx, nz), thick)
+    if cap:
+        tc = min(thick, (y1 - y0))
+        if n == 4:
+            xs, zs = [p[0] for p in top], [p[1] for p in top]
+            kbox(min(xs), y1 - tc, min(zs), max(xs), y1, max(zs))
+        else:
+            tx, tz = sum(p[0] for p in top) / n, sum(p[1] for p in top) / n
+            ri = min(abs((q[0] - p[0]) * (tz - p[1]) - (q[1] - p[1]) * (tx - p[0])) / math.hypot(q[0] - p[0], q[1] - p[1])
+                     for p, q in zip(top, top[1:] + top[:1]))
+            kcyl(tx, tz, ri, y1 - tc, y1)
+
+
+def kcross(h, y0, y1, c=0.3):
+    """a cham(h, c) block from y0 to y1 as two crossed boxes (all of it but the corner triangles)"""
+    k = h * (1 - c)
+    kbox(-h, y0, -k, h, y1, k)
+    kbox(-k, y0, -h, k, y1, h)
+
+
+def kring(r0, r1, y0, y1, a0=0.0, a1=TAU, n=12, thick=0.8):
+    """a conical ring (a glacis round a drum: radius r0 at y0 in to r1 at y1) from angle a0 to a1 (x = cos, z = sin)"""
+    if not BUILD[0]:
+        return
+    for i in range(n):
+        p, q = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+        m = (p + q) / 2
+        _face((math.cos(p) * r0, math.sin(p) * r0), (math.cos(q) * r0, math.sin(q) * r0),
+              (math.cos(p) * r1, math.sin(p) * r1), (math.cos(q) * r1, math.sin(q) * r1), y0, y1, (math.cos(m), math.sin(m)), thick)
+
+
+def karc(r0, r1, y0, y1, a0, a1, step=math.radians(15)):
+    """a low curved wall between radii r0 and r1, a0 to a1 (x = cos, z = sin), as boxes"""
+    n = max(1, math.ceil((a1 - a0) / step))
+    da = (a1 - a0) / n
+    for i in range(n):
+        th = a0 + (i + 0.5) * da
+        with at(0, 0, PI / 2 - th):
+            kbox(-r1 * math.sin(da / 2) - 0.05, y0, r0, r1 * math.sin(da / 2) + 0.05, y1, r1)
+
+
+def kprofile(pts, z0, z1, thick=0.5):
+    """a shell along z from z0 to z1 whose cross-section is the polyline pts [(x, y)] (an arch), as slabs"""
+    with at(0, 0, PI / 2):                                    # (this frame's +z is the outer x, its +x the outer -z)
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+            if xa > xb:
+                xa, ya, xb, yb = xb, yb, xa, ya
+            kslope(-z1, -z0, xa, ya, xb, yb, thick)
+
+
+_MARKS = [0]
+
+
+def mark(role, y=0.0, **extras):
+    """a pivot under ROOT at the current frame's origin (y up): a gun mount, a container stack, a kept-clear spot"""
+    if BUILD[0]:
+        _MARKS[0] += 1
+        p = _M[-1] @ Vector((0, y, 0))
+        return pivot(f"{PFX}{role}{_MARKS[0]}", tuple(p), ROOT, role=role, **extras)
+
+
+@contextmanager
+def turning(role):
+    """build a part the game turns (the radar, the searchlight) under its own pivot at the current frame's origin, in that
+    pivot's frame (the frame's scale kept, its turn dropped); in the drafts, in place"""
+    if not BUILD[0]:
+        yield
+        return
+    s = _sc()
+    p = _M[-1] @ Vector((0, 0, 0))
+    _MARKS[0] += 1
+    piv = pivot(f"{PFX}{role}{_MARKS[0]}", tuple(p), ROOT, role=role)
+    _M.append(Matrix.Scale(s, 4))
+    try:
+        with under(piv):
+            yield
+    finally:
+        _M.pop()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # shared by both drafts: the radar head and the searchlight (both turn in the game), a tank trap, the turret's stand-in
 
 def radar(w, liv):
-    """a search radar: pedestal, yoke, a curved lattice reflector w wide facing +z, a feed horn; its foot at y 0"""
+    """a search radar: pedestal, yoke, a curved lattice reflector w wide facing +z, a feed horn; its foot at y 0 (in the
+    game a `radar` pivot it turns)"""
+    with turning("radar"):
+        _radar(w, liv)
+
+
+def _radar(w, liv):
     put("dark", 0.03, cyl(0, 0.6, 0, 0.5, 1.2, 10, rt=0.38))
     R, yc = w * 0.62, 1.7
     put("light", 0.04, xf(sector([(R, -w / 2), (R + 0.06, -w / 2), (R + 0.06, w / 2), (R, w / 2)], -PI / 2 - 0.33, -PI / 2 + 0.33, 8), (0, yc, -w * 0.1 + R), (0, 0, PI / 2)))
@@ -112,7 +290,12 @@ def radar(w, liv):
 
 def searchlight():
     """the searchlight: pedestal, fork, a drum housing tipped down 0.35 rad toward +z, its lens; foot at y 0 (the beam is the
-    game's effect)"""
+    game's effect; in the game a `searchlight` pivot it turns)"""
+    with turning("searchlight"):
+        _searchlight()
+
+
+def _searchlight():
     put("dark", 0.03, cyl(0, 0.4, 0, 0.35, 0.8, 8, rt=0.28))
     put("dark", 0.03, cyl(0, 0.85, 0, 0.75, 0.1, 12))                                    # the turntable
     for sx in (-1, 1):
@@ -126,10 +309,21 @@ def hedgehog(yaw=0.0):
     with at(0, 0, yaw):
         for rx, rz in ((0.62, 0), (-0.31, 0.54), (-0.31, -0.54)):
             put("steel", 0.03, box(0, 0.95, 0, 0.3, 2.5, 0.3, (rx, 0, rz)))
+        kcyl(0, 0, 0.9, 0, 1.8)
 
 
 TURRET = []                                      # the game's turret's parts, once built: (slot, ink, verts, faces)
 TURRET_SLOT = {"panel": "armour", "red": "redlamp"}
+
+
+def containers(n):
+    """a stack of n standard cargo containers (the land-train's box, CARGO_BOX in src/models.js: 3.5 by 7.9, 3.2 tall), long
+    along z: in the game a `crates` mark the game stacks them at (src/settlements.js cargoStack), in the drafts a plain stand-in"""
+    if BUILD[0]:
+        mark("crates", n=n, yaw=_yaw())
+        return
+    for j in range(n):
+        put("slate", 0.04, bx(-1.75, j * 3.2, -3.95, 1.75, j * 3.2 + 3.1, 3.95))
 
 
 def turret(liv):
@@ -173,16 +367,21 @@ def bunker_a(R, H, liv):
     rv = lambda y: R * 1.12 - R * 0.46 * (y / hm)
     ap = lambda y: rv(y) * math.cos(PI / 8)
     put("regolith", 0.12, frustum(oct_(rv(0)), oct_(rv(hm)), 0, hm))
+    kfrustum(oct_(rv(0)), oct_(rv(hm)), 0, hm, thick=1.5, cap=False)
     put("concrete", 0.06, frustum(oct_(rv(hm) + 0.4), oct_(rv(hm) + 0.2), hm - 0.1, hm + 0.5))
+    kfrustum(oct_(rv(hm) + 0.4), oct_(rv(hm) + 0.2), hm - 0.1, hm + 0.5)
     yr = hm + 0.5
     # the portal: its top comes out of the bank's slope, its face 0.6 m proud of the foot
     wp, hp = R * 0.55, hm * 0.72
     zb, zf = ap(hp) - 2.5, ap(0) + 0.6
     put("concrete", 0.1, bx(-wp / 2, 0, zb, wp / 2, hp, zf))
     put("concrete", 0.05, bx(-wp / 2 - 0.3, hp, zb, wp / 2 + 0.3, hp + 0.5, zf + 0.4))       # its coping
+    kbox(-wp / 2, 0, zb, wp / 2, hp, zf)
+    kbox(-wp / 2 - 0.3, hp, zb, wp / 2 + 0.3, hp + 0.5, zf + 0.4)
     put(liv, 0.0, bx(-wp / 2, hp - 0.6, zf - 0.005, wp / 2, hp - 0.1, zf + 0.015))          # the faction band
     dw, dh = min(5.2, wp * 0.5), min(4.2, hp * 0.62)
     put("armour", 0.05, bx(-dw / 2 - 0.6, 0, zf - 0.6, dw / 2 + 0.6, dh + 0.6, zf + 0.15))  # the door's frame, set in
+    kbox(-dw / 2 - 0.6, 0, zf - 0.6, dw / 2 + 0.6, dh + 0.6, zf + 0.15)
     put("tire", 0.0, bx(-dw / 2, 0.05, zf - 0.6, dw / 2, dh, zf - 0.38))                    # the blast door, recessed
     put("dark", 0.0, bx(-0.04, 0.05, zf - 0.38, 0.04, dh, zf - 0.36))
     stripes(-dw / 2, dw / 2, dh + 0.05, zf + 0.15, 0.4)
@@ -201,6 +400,8 @@ def bunker_a(R, H, liv):
             put("tire", 0.0, box(0, ys, 0.0, rc * 0.5, 0.4, 0.06, (-math.atan(lean / 2.6), 0, 0)))
             put("pane", 0.0, box(0, ys - 0.1, 0.03, rc * 0.42, 0.14, 0.04, (-math.atan(lean / 2.6), 0, 0)))
     put("roof", 0.05, frustum(oct_(rc + 0.2), oct_(rc * 0.75), yr + 2.6, yr + 3.2))
+    kcyl(0, 0, (rc - lean / 2) * 0.96, yr, yr + 2.6)
+    kcyl(0, 0, (rc + 0.2 + rc * 0.75) / 2 * 0.95, yr + 2.6, yr + 3.2)
     # masts at the slab's back corners, two mushroom vents
     for sx in (-1, 1):
         x, z = sx * rv(hm) * 0.55, -rv(hm) * 0.55
@@ -209,15 +410,17 @@ def bunker_a(R, H, liv):
         vx, vz = sx * rv(hm) * 0.6, rv(hm) * 0.35
         put("steel", 0.03, cyl(vx, yr + 0.7, vz, 0.35, 1.4, 8))
         put("steel", 0.03, cyl(vx, yr + 1.5, vz, 0.7, 0.3, 8, rt=0.45))
+        kcyl(vx, vz, 0.6, yr, yr + 1.65)
     return yr + 3.2                                                  # the radar's foot
 
 
 def barracks_a(r, L, liv):
     """Arched barracks half-buried: a ribbed half tube (r, L) on a footing, banked with regolith to 0.6 r up its sides and
     over its back; a steel end wall and an airlock vestibule at the front, its door framed in the faction's colour; a vent.
-    r 8 / L 30 (a base), 5.5 / 18 (a post)."""
-    put("concrete", 0.04, bx(-r - 0.5, 0, -L / 2 - 0.5, r + 0.5, 0.4, L / 2 + 0.5))
-    with at(0, 0, 0, 0.4):
+    r 8 / L 30 (a base), 5.5 / 18 (a post). The footing is FT tall: a step even at 1.2 times the size."""
+    FT = 0.34
+    put("concrete", 0.04, bx(-r - 0.5, 0, -L / 2 - 0.5, r + 0.5, FT, L / 2 + 0.5))
+    with at(0, 0, 0, FT):
         put("panel", 0.1, half_tube(r, r - 0.25, -L / 2, L / 2, 20))
         z = -L / 2 + 1.5
         while z < L / 2 - 0.5:
@@ -225,21 +428,26 @@ def barracks_a(r, L, liv):
             z += 3.0
         put("metal", 0.06, half_disc(r - 0.05, L / 2 - 0.1, 0.2, 20))
         put("metal", 0.06, half_disc(r - 0.05, -L / 2 + 0.1, 0.2, 20))
+    khcyl(0, FT, 0, r, L)
     # the bank: up the sides to 0.6 r, over the back, sloping down in front of the front few metres
-    yb = 0.4 + 0.6 * r
+    yb = FT + 0.6 * r
     put("regolith", 0.1, frustum(rect(-r - 3.4, -L / 2 - 3.4, r + 3.4, L / 2 - 1.0), rect(-0.84 * r, -L / 2 - 0.5, 0.84 * r, L / 2 - 1.0 - 0.55 * r), 0, yb))
+    kfrustum(rect(-r - 3.4, -L / 2 - 3.4, r + 3.4, L / 2 - 1.0), rect(-0.84 * r, -L / 2 - 0.5, 0.84 * r, L / 2 - 1.0 - 0.55 * r), 0, yb, thick=1.2, cap=False)   # (its top is under the arch)
     # the vestibule
     w, h, zo = 3.6, 3.4, L / 2 + 2.8
-    put("slate", 0.06, bx(-w / 2, 0.4, L / 2 - 0.2, w / 2, 0.4 + h, zo))
-    put("roof", 0.04, bx(-w / 2 - 0.2, 0.4 + h, L / 2 - 0.2, w / 2 + 0.2, 0.7 + h, zo + 0.6))
-    put(liv, 0.03, bx(-1.35, 0.4, zo, 1.35, 3.25, zo + 0.12))
-    put("tire", 0.0, bx(-1.05, 0.45, zo + 0.12, 1.05, 2.95, zo + 0.16))
+    put("slate", 0.06, bx(-w / 2, FT, L / 2 - 0.2, w / 2, FT + h, zo))
+    put("roof", 0.04, bx(-w / 2 - 0.2, FT + h, L / 2 - 0.2, w / 2 + 0.2, FT + 0.3 + h, zo + 0.6))
+    kbox(-w / 2, FT, L / 2 - 0.2, w / 2, FT + h, zo)
+    kbox(-w / 2 - 0.2, FT + h, L / 2 - 0.2, w / 2 + 0.2, FT + 0.3 + h, zo + 0.6)
+    put(liv, 0.03, bx(-1.35, FT, zo, 1.35, FT + 2.85, zo + 0.12))
+    put("tire", 0.0, bx(-1.05, FT + 0.05, zo + 0.12, 1.05, FT + 2.55, zo + 0.16))
     put("lamp", 0.0, bx(-0.9, 0.62 + h, zo + 0.25, 0.9, 0.7 + h, zo + 0.5))
-    put("concrete", 0.03, bx(-w / 2 - 0.4, 0, zo - 0.3, w / 2 + 0.4, 0.4, zo + 2.2))
+    put("concrete", 0.03, bx(-w / 2 - 0.4, 0, zo - 0.3, w / 2 + 0.4, FT, zo + 2.2))
     for sx in (-1, 1):
-        put("window", 0.0, bx(sx * r * 0.42 - 0.5, 0.4 + r * 0.5, L / 2 + 0.005, sx * r * 0.42 + 0.5, 0.4 + r * 0.5 + 0.35, L / 2 + 0.02))
-    put("steel", 0.03, cyl(0, 0.4 + r + 0.5, -L / 2 + 3, 0.3, 1.6, 8))
-    put("steel", 0.03, cyl(0, 0.4 + r + 1.35, -L / 2 + 3, 0.6, 0.25, 8, rt=0.4))
+        put("window", 0.0, bx(sx * r * 0.42 - 0.5, FT + r * 0.5, L / 2 + 0.005, sx * r * 0.42 + 0.5, FT + r * 0.5 + 0.35, L / 2 + 0.02))
+    put("steel", 0.03, cyl(0, FT + r + 0.5, -L / 2 + 3, 0.3, 1.6, 8))
+    put("steel", 0.03, cyl(0, FT + r + 1.35, -L / 2 + 3, 0.6, 0.25, 8, rt=0.4))
+    kcyl(0, -L / 2 + 3, 0.5, FT + r - 0.3, FT + r + 1.47)
 
 
 def wall_a(x0, x1, liv, lamps=True):
@@ -252,16 +460,21 @@ def wall_a(x0, x1, liv, lamps=True):
     for i in range(n):
         a, b = x0 + i * w + 0.02, x0 + (i + 1) * w - 0.02
         put("cast", 0.08, frustum(rect(a, -2.0, b, 2.0), rect(a, -1.3, b, 1.3), 0, 6.0))
+    kfrustum(rect(x0, -2.0, x1, 2.0), rect(x0, -1.3, x1, 1.3), 0, 6.0, thick=1.0, cap=False)
     put("concrete", 0.05, bx(x0, 6.0, -1.45, x1, 6.25, 1.45))                              # the walk's coping
+    kbox(x0, 6.0, -1.45, x1, 6.25, 1.45)
+    kbox(x0, 6.25, 0.7, x1, 6.85, 1.3)
     m = max(1, round((x1 - x0) / 4))
     for i in range(m):                                                                     # the parapet, an embrasure between each
         a, b = x0 + (x1 - x0) * i / m, x0 + (x1 - x0) * (i + 1) / m
         put("cast", 0.05, bx(a, 6.25, 0.7, b, 6.85, 1.3))
         put("cast", 0.05, bx(a + 0.45 if i else a, 6.85, 0.7, b - 0.45 if i < m - 1 else b, 7.4, 1.3))
+        kbox(a + 0.45 if i else a, 6.85, 0.7, b - 0.45 if i < m - 1 else b, 7.4, 1.3)
     put(liv, 0.0, bx(x0, 6.35, 0.685, x1, 6.7, 0.7))
     yg = 2.2
     zf = 2.0 - 0.7 * yg / 6.0                                                              # the outer face at the glacis' top
     put("regolith", 0.06, frustum(rect(x0, zf - 0.25, x1, 5.8), rect(x0, zf - 0.25, x1, zf + 0.05), 0, yg))
+    kfrustum(rect(x0, zf - 0.25, x1, 5.8), rect(x0, zf - 0.25, x1, zf + 0.05), 0, yg, cap=False)
     for x in ([] if not lamps else [x0 + 7 + 14 * i for i in range(int((x1 - x0 - 4) // 14))]):
         lamp_box(x, 4.2, 2.0 - 0.7 * 4.2 / 6.0, 0, "redlamp")
     n = int((x1 - x0) // 24)
@@ -273,6 +486,7 @@ def wall_a(x0, x1, liv, lamps=True):
             put("steel", 0.02, bx(xc - 0.6, y1 - 0.08, z1 - (15 - s) * 0.28, xc + 0.6, y1, z1 - (14 - s) * 0.28))
         put("steel", 0.0, strut((xc - 0.65, 0, -2.0 - 15 * 0.28), (xc - 0.65, 6.0, -1.3), 0.06, 4))
         put("steel", 0.0, strut((xc + 0.65, 0, -2.0 - 15 * 0.28), (xc + 0.65, 6.0, -1.3), 0.06, 4))
+        kslope(xc - 0.6, xc + 0.6, -2.0 - 15 * 0.28, 0.0, -1.3, 6.0, 0.4)
 
 
 def pier_a():
@@ -281,6 +495,9 @@ def pier_a():
     put("cast", 0.08, frustum(oct_(2.7), oct_(2.1), 0, 7.4))
     put("concrete", 0.05, frustum(oct_(2.25), oct_(2.25), 7.4, 7.7))
     put("regolith", 0.06, sector([(2.4, 0), (6.0, 0), (2.4, 2.2)], 0, PI, 12))
+    kstack(2.55, 2.0, 0, 7.4, 2)
+    kcyl(0, 0, 2.15, 7.4, 7.7)
+    kring(6.0, 2.4, 0, 2.2, 0, PI, 6)
 
 
 SEAT, COLLAR = 2.8, 0.25        # the turret's seat atop a gun tower: a collar just wider than its foot (2.5), as the ILMB's
@@ -296,6 +513,9 @@ def seat(sides, r_top, y_top, top, liv, ink=0.1, slot="armour"):
     put(slot, ink, frustum(ngon(r_top, sides, a0), ngon(SEAT, sides, a0), y_top, y1))
     put("dark", 0.05, frustum(ngon(SEAT, sides, a0), ngon(SEAT, sides, a0), y1, top))
     band(ngon(SEAT, sides, a0), ngon(SEAT, sides, a0), y1 + 0.05, top - 0.04, liv + "_lit")
+    kstack(r_top * 0.97, SEAT, y_top, y1, 3)
+    kcyl(0, 0, SEAT, y1, top)
+    mark("mount", top, wall=1)                                   # (the game stands its turret here)
 
 
 def bastion_a(r, liv, top=11.1):
@@ -307,6 +527,8 @@ def bastion_a(r, liv, top=11.1):
     rv = lambda y: r + 0.3 - 0.6 * y / yd
     put("regolith", 0.06, sector([(r + 0.2, 0), (r + 3.8, 0), (r, 2.4)], 0, TAU, 24))
     put("cast", 0.12, frustum(ngon(r + 0.3, 24, PI / 2), ngon(rd, 24, PI / 2), 0, yd))
+    kring(r + 3.8, r, 0, 2.4, n=16)
+    kstack(r + 0.3, rd, 0, yd, 3)
     tilt = -math.atan(0.6 / yd)
     for j in range(6):
         a = TAU * (j + 0.5) / 6
@@ -352,6 +574,8 @@ def nest_a(r, a0, a1):
     n = max(4, round((a1 - a0) * r / 0.8))
     put("cast", 0.05, sector([(r - 0.5, 0), (r + 0.5, 0), (r + 0.3, 1.3), (r - 0.3, 1.3)], a0, a1, n))
     put("regolith", 0.05, sector([(r + 0.45, 0), (r + 2.2, 0), (r + 0.33, 1.0)], a0, a1, n))
+    karc(r - 0.45, r + 0.45, 0, 1.3, a0, a1)
+    kring(r + 2.2, r + 0.45, 0, 1.0, a0, a1, max(3, round((a1 - a0) / 0.35)))
 
 
 
@@ -364,30 +588,36 @@ def fuel_a(liv):
             put("light", 0.04, ball(x, 2.2, sz * 4, 1.6, 14, 8, (1, 1, 0.3)))
             put("concrete", 0.03, bx(x - 1.2, 0, sz * 2.6 - 0.4, x + 1.2, 1.0, sz * 2.6 + 0.4))
         put(liv, 0.0, xf(ring_band(1.6, -0.3, 0.3, 14), (x, 2.2, 0), (PI / 2, 0, 0)))
+        khcyl(x, 2.2, 0, 1.6, 8.9)
     put("regolith", 0.08, frustum(rect(-7.5, -8.5, 7.5, -5.0), rect(-6.0, -7.0, 6.0, -5.6), 0, 3.2))
+    kfrustum(rect(-7.5, -8.5, 7.5, -5.0), rect(-6.0, -7.0, 6.0, -5.6), 0, 3.2)
     for sx in (-1, 1):
-        put("regolith", 0.08, frustum(rect(sx * 5.4 if sx > 0 else -8.8, -5.0, 8.8 if sx > 0 else -5.4, 5.6), rect(sx * 5.6 if sx > 0 else -7.0, -5.6, 7.0 if sx > 0 else -5.6, 4.0), 0, 3.2))
+        bot, top = rect(sx * 5.4 if sx > 0 else -8.8, -5.0, 8.8 if sx > 0 else -5.4, 5.6), rect(sx * 5.6 if sx > 0 else -7.0, -5.6, 7.0 if sx > 0 else -5.6, 4.0)
+        put("regolith", 0.08, frustum(bot, top, 0, 3.2))
+        kfrustum(bot, top, 0, 3.2)
     put("slate", 0.04, bx(-1.0, 0, 5.2, 1.0, 1.6, 6.4))
+    kbox(-1.0, 0, 5.2, 1.0, 1.6, 6.4)
     for sx in (-1, 1):
         put("steel", 0.0, path_tube([(sx * 2.4, 0.9, 4.0), (sx * 2.4, 0.5, 4.6), (sx * 0.6, 0.5, 5.2)], 0.12, 6))
 
 
 def magazine_a(liv, n=4):
     """an earth-covered magazine: a small arch (r 3, 8 long) banked over, a steel door, hazard band; the ammo in standard
-    cargo containers in front (drawn here as stand-in boxes: the game's are the gantry kit's container)"""
+    cargo containers in front, two stacks of two either side of the door"""
     with at(0, 0, 0, 0.3):
         put("panel", 0.06, half_tube(3.0, 2.8, -4, 4, 14))
         put("metal", 0.05, half_disc(2.95, 3.95, 0.2, 14))
+    khcyl(0, 0.3, 0, 3.0, 8.0)
     put("concrete", 0.03, bx(-3.4, 0, -4.4, 3.4, 0.3, 4.4))
     put("regolith", 0.08, frustum(rect(-6.2, -7.0, 6.2, 3.6), rect(-1.4, -4.6, 1.4, 1.4), 0, 3.6))
+    kfrustum(rect(-6.2, -7.0, 6.2, 3.6), rect(-1.4, -4.6, 1.4, 1.4), 0, 3.6, thick=1.0)
     put("tire", 0.0, bx(-1.2, 0.3, 4.05, 1.2, 2.6, 4.1))
     stripes(-1.2, 1.2, 2.65, 4.05, 0.3, 5)
     put(liv, 0.03, bx(-1.6, 0.3, 4.05, -1.25, 2.6, 4.15))
     put(liv, 0.03, bx(1.25, 0.3, 4.05, 1.6, 2.6, 4.15))
-    for i in range(n):
-        with at(-3.4 + (i % 2) * 6.8, 8.5 + (i // 2) * 2.8, PI / 2):
-            put("slate", 0.04, bx(-3.0, 0, -1.2, 3.0, 2.5, 1.2))
-            put(liv, 0.0, bx(-3.0, 1.9, 1.2, 3.0, 2.2, 1.22))
+    for sx in (-1, 1):                                       # two stacks of two either side of the door, clear of it
+        with at(sx * 4.2, 8.55):
+            containers(2)
 
 
 def tower_a(th, liv):
@@ -408,6 +638,13 @@ def tower_a(th, liv):
             put("panel", 0.0, strut(leg(*a, y0), leg(*b, y1), 0.07, 4))
             put("panel", 0.0, strut(leg(*b, y0), leg(*a, y1), 0.07, 4))
     put("dark", 0.05, bx(-2.6, th, -2.6, 2.6, th + 0.35, 2.6))
+    for i in range(4):                                       # the lattice as a column tapering with its legs
+        ya, yb = 0.6 + (th - 0.6) * i / 4, 0.6 + (th - 0.6) * (i + 1) / 4
+        hw = w0 + (w1 - w0) * ((ya + yb) / 2) / th + 0.15
+        kbox(-hw, ya, -hw, hw, yb, hw)
+    kbox(-2.6, th, -2.6, 2.6, th + 0.35, 2.6)
+    kbox(-1.8, th + 0.35, -1.6, 1.8, th + 2.75, 1.8)
+    kbox(-2.1, th + 2.75, -1.9, 2.1, th + 3.0, 2.1)
     rail("steel", [(-2.5, th + 0.35, -2.5), (2.5, th + 0.35, -2.5), (2.5, th + 0.35, 2.5), (-2.5, th + 0.35, 2.5), (-2.5, th + 0.35, -1.2)], every=1.7)
     put("panel", 0.06, bx(-1.8, th + 0.35, -1.6, 1.8, th + 2.75, 1.8))
     band(rect(-1.8, -1.6, 1.8, 1.8), rect(-1.8, -1.6, 1.8, 1.8), th + 1.45, th + 2.15, "window", 0.006)
@@ -435,10 +672,15 @@ def bunker_b(R, H, liv):
     s = lambda y: R * 0.86 - R * 0.14 * (y - 0.8) / (hb - 0.8)
     k = (R * 0.14) / (hb - 0.8)
     put("concrete", 0.06, frustum(cham(R * 0.95), cham(R * 0.95), 0, 0.8))
+    kfrustum(cham(R * 0.95), cham(R * 0.95), 0, 0.8, cap=False)            # (a ledge a step too tall to walk up: it collides)
+    kcross(R * 0.95, 0, 0.8)
     put("armour", 0.08, frustum(cham(s(0.8)), cham(s(hb)), 0.8, hb))
+    kfrustum(cham(s(0)), cham(s(hb)), 0, hb, thick=1.5, cap=False)
     y1, y2 = hb - 1.1, hb - 0.4
     band(cham(s(y1)), cham(s(y2)), y1, y2, liv)
     put("concrete", 0.07, frustum(cham(s(hb) + 0.5), cham(s(hb) + 0.5), hb, hb + 0.6))
+    kfrustum(cham(s(hb) + 0.5), cham(s(hb) + 0.5), hb, hb + 0.6, cap=False)
+    kcross(s(hb) + 0.5, hb, hb + 0.6)
     # slits, three to a face on the sides and back
     for phi in (0, PI, -PI / 2):
         for i in (-1, 0, 1):
@@ -455,6 +697,10 @@ def bunker_b(R, H, liv):
         put("dark", 0.0, strut((p[0], y0 + 1.1, p[1]), (q[0], y0 + 2.8, q[1]), 0.07, 4))
     put("roof", 0.07, frustum(oct_(rc * 1.24), oct_(rc * 1.24), y0 + 2.8, y0 + 3.4))
     put("dark", 0.03, frustum(oct_(rc * 0.7), oct_(rc * 0.62), y0 + 3.4, y0 + 3.9))
+    kcyl(0, 0, rc * 0.97, y0, y0 + 1.1)
+    kcyl(0, 0, rc * 1.08, y0 + 1.1, y0 + 2.8)
+    kcyl(0, 0, rc * 1.2, y0 + 2.8, y0 + 3.4)
+    kcyl(0, 0, rc * 0.62, y0 + 3.4, y0 + 3.9)
     for sx in (-1, 1):
         x, z = sx * s(hb) * 0.7, -s(hb) * 0.7
         put("dark", 0.02, cyl(x, y0 + 3.5, z, 0.07, 7, 5, rt=0.04))
@@ -464,12 +710,16 @@ def bunker_b(R, H, liv):
     pw = min(4.8, R * 0.3)
     for sx in (-1, 1):
         put("concrete", 0.06, bx(sx * (pw / 2 + 0.2), 0.8, zf - 2.0, sx * (pw / 2 + 1.0), 6.2, zf + 3.2))
+        kbox(sx * (pw / 2 + 0.2), 0.8, zf - 2.0, sx * (pw / 2 + 1.0), 6.2, zf + 3.2)
     put("concrete", 0.06, bx(-pw / 2 - 1.3, 6.2, zf - 1.5, pw / 2 + 1.3, 6.8, zf + 3.6))
     put("armour", 0.05, bx(-pw / 2 - 0.2, 0.8, zf - 2.0, pw / 2 + 0.2, 6.2, zf + 0.4))
+    kbox(-pw / 2 - 1.3, 6.2, zf - 1.5, pw / 2 + 1.3, 6.8, zf + 3.6)
+    kbox(-pw / 2 - 0.2, 0.8, zf - 2.0, pw / 2 + 0.2, 6.2, zf + 0.4)
     put("tire", 0.0, bx(-pw / 2 + 0.5, 0.85, zf + 0.4, pw / 2 - 0.5, 4.8, zf + 0.42))
     stripes(-pw / 2 + 0.5, pw / 2 - 0.5, 4.9, zf + 0.4, 0.4)
     put("lamp", 0.0, bx(-pw / 2, 6.1, zf + 1.0, pw / 2, 6.2, zf + 2.6))
     put("concrete", 0.03, bx(-pw / 2 - 2.5, 0, zf, pw / 2 + 2.5, 0.8, zf + 7))
+    kbox(-pw / 2 - 2.5, 0, zf, pw / 2 + 2.5, 0.8, zf + 7)
     return y0 + 3.9
 
 
@@ -494,10 +744,13 @@ def barracks_b(L, D, liv):
                 put("window", 0.0, bx(x + 3.0, y + 1.2, D / 2, x + w - 0.9, y + 2.1, D / 2 + 0.02))
     yt = 0.3 + 6.4
     put("roof", 0.06, bx(-L / 2 - 0.3, yt, -D / 2 - 0.3, L / 2 + 0.3, yt + 0.4, D / 2 + 0.3))
+    kbox(-L / 2, 0.3, -D / 2, L / 2, yt, D / 2)
+    kbox(-L / 2 - 0.3, yt, -D / 2 - 0.3, L / 2 + 0.3, yt + 0.4, D / 2 + 0.3)
     band(rect(-L / 2 - 0.3, -D / 2 - 0.3, L / 2 + 0.3, D / 2 + 0.3), rect(-L / 2 - 0.3, -D / 2 - 0.3, L / 2 + 0.3, D / 2 + 0.3), yt + 0.06, yt + 0.34, liv)
     # the walkway and its posts
     yw = 0.3 + 3.2
     put("dark", 0.04, bx(-L / 2, yw - 0.15, D / 2, L / 2 + 1.5, yw, D / 2 + 1.5))
+    kbox(-L / 2, yw - 0.15, D / 2, L / 2 + 1.5, yw, D / 2 + 1.5)
     x = -L / 2 + 0.2
     while x < L / 2 + 1.5:
         put("steel", 0.0, strut((x, 0.0, D / 2 + 1.35), (x, yw - 0.15, D / 2 + 1.35), 0.08, 4))
@@ -515,6 +768,7 @@ def barracks_b(L, D, liv):
     for sx in (L / 2 + 0.2, L / 2 + 1.4):
         put("dark", 0.0, strut((sx, 0.0, zg), (sx, yw - 0.15, zt), 0.06, 4))
     rail("steel", [(L / 2 + 1.45, 0.0, zg), (L / 2 + 1.45, yw - 0.04, zt)], every=2.5)
+    kslope(L / 2 + 0.2, L / 2 + 1.4, za, 0.3, D / 2, yw, 0.3)
 
 
 def tower_b(th, liv):
@@ -537,13 +791,20 @@ def tower_b(th, liv):
     put("roof", 0.05, frustum(oct_(2.5), oct_(2.5), th + 2.4, th + 2.9))
     band(oct_(2.5), oct_(2.5), th + 2.5, th + 2.8, liv)
     put("dark", 0.03, cyl(0, th + 3.05, 0, 1.0, 0.3, 10))
+    kcyl(0, 0, 1.35, 0.6, th)
+    kcyl(0, 0, 2.3, th, th + 2.9)
+    kcyl(0, 0, 1.0, th + 2.9, th + 3.2)
     return th + 3.2
 
 
-def twall(h=7.0):
-    """a precast T-wall panel 1.48 wide: a stem 0.35 thick to h, on a base 0.9 tall and 2.4 deep"""
+def twall(h=7.0, col=True):
+    """a precast T-wall panel 1.48 wide: a stem 0.35 thick to h, on a base 0.9 tall and 2.4 deep (col: its colliders; a
+    wall run has its own along the whole run)"""
     put("slate", 0.05, bx(-0.74, 0, -1.2, 0.74, 0.9, 1.2))
     put("slate", 0.05, bx(-0.74, 0.9, -0.175, 0.74, h, 0.175))
+    if col:
+        kbox(-0.74, 0, -1.2, 0.74, 0.9, 1.2)
+        kbox(-0.74, 0.9, -0.175, 0.74, h, 0.175)
 
 
 def wall_b(x0, x1, liv, h=7.0, lamps=True):
@@ -552,13 +813,16 @@ def wall_b(x0, x1, liv, h=7.0, lamps=True):
     n = max(1, round((x1 - x0) / 1.5))
     for i in range(n):
         with at(x0 + (x1 - x0) * (i + 0.5) / n, 0):
-            twall(h)
+            twall(h, col=False)
+    kbox(x0, 0, -1.2, x1, 0.9, 1.2)
+    kbox(x0, 0.9, -0.175, x1, h, 0.175)
     put(liv, 0.0, bx(x0 + 0.1, 4.2, -0.19, x1 - 0.1, 4.7, -0.175))
     yc = h - 1.4
     put("dark", 0.03, bx(x0 + 0.3, yc - 0.12, -1.6, x1 - 0.3, yc, -0.2))
+    kbox(x0 + 0.3, yc - 0.12, -1.6, x1 - 0.3, yc, -0.2)
     x = x0 + 1.0
     while x < x1 - 0.5:
-        put("steel", 0.0, strut((x, 0.9, -1.45), (x, yc - 0.12, -1.45), 0.07, 4))
+        put("steel", 0.0, strut((x, 0.0, -1.45), (x, yc - 0.12, -1.45), 0.07, 4))          # (on the ground behind the base)
         put("steel", 0.0, strut((x, yc - 0.12, -1.45), (x, yc - 0.12, -0.2), 0.05, 4))
         x += 6.0
     rail("steel", [(x0 + 0.3, yc, -1.55), (x1 - 0.3, yc, -1.55)], every=2.0)
@@ -575,6 +839,8 @@ def bastion_b(r, liv, top=11.1):
     rv = lambda y: r * 1.1 - r * 0.15 * (y - 1.0) / (yd - 1.0)
     put("concrete", 0.08, frustum(oct_(r * 1.25), oct_(r * 1.25), 0, 1.0))
     put("armour", 0.14, frustum(oct_(r * 1.1), oct_(rd), 1.0, yd))
+    kcyl(0, 0, r * 1.25 * 0.96, 0, 1.0)
+    kstack(r * 1.1 * 0.96, rd * 0.96, 1.0, yd, 3)
     tilt = -math.atan(r * 0.15 * math.cos(PI / 8) / (yd - 1.0))
     for j in range(8):
         phi = j * PI / 4
@@ -625,6 +891,7 @@ def teeth_b(n=5, rows=2):
         for i in range(n):
             x = (i - (n - 1) / 2) * 2.4 + (1.2 if k % 2 else 0)
             put("concrete", 0.04, frustum(rect(x - 0.7, k * 2.4 - 0.7, x + 0.7, k * 2.4 + 0.7), rect(x - 0.22, k * 2.4 - 0.22, x + 0.22, k * 2.4 + 0.22), 0, 1.3))
+            kstack(0.65, 0.28, 0, 1.3, 2, x, k * 2.4)
 
 
 def jersey(L=6.0):
@@ -633,6 +900,7 @@ def jersey(L=6.0):
     n = max(1, round(L / 3))
     for i in range(n):
         put("concrete", 0.03, xf(extrude(prof, L / n - 0.06, "x"), ((i + 0.5) * L / n - L / 2, 0, 0)))
+    kbox(-L / 2, 0, -0.3, L / 2, 0.8, 0.3)
 
 
 def fuel_b(liv):
@@ -640,17 +908,21 @@ def fuel_b(liv):
     put("concrete", 0.04, bx(-7, 0, -4.2, 7, 0.2, 4.2))
     for x0, z0, x1, z1 in ((-7, -4.2, 7, -3.8), (-7, 3.8, 7, 4.2), (-7, -3.8, -6.6, 3.8), (6.6, -3.8, 7, 3.8)):
         put("concrete", 0.04, bx(x0, 0.2, z0, x1, 1.1, z1))
+        kbox(x0, 0.2, z0, x1, 1.1, z1)
     for sx in (-1, 1):
         x = sx * 3.2
         put("light", 0.08, cyl(x, 3.2, 0, 2.6, 6.0, 16))
         put("light", 0.06, ball(x, 6.2, 0, 2.6, 16, 6, (1, 0.3, 1)))
+        kcyl(x, 0, 2.6, 0.2, 6.2)
+        kcyl(x, 0, 1.9, 6.2, 6.9)
         put(liv, 0.0, xf(ring_band(2.6, -0.3, 0.3, 16), (x, 4.6, 0)))
         put("steel", 0.0, path_tube([(x, 0.6, 2.6), (x, 0.6, 3.4), (x * 0.3, 0.6, 3.4)], 0.12, 6))
     put("slate", 0.04, bx(-1.0, 0.2, 2.6, 1.0, 1.8, 3.6))
+    kbox(-1.0, 0.2, 2.6, 1.0, 1.8, 3.6)
 
 
 def magazine_b(liv, n=4):
-    """a container magazine: n standard cargo containers (stand-ins here) in a U of T-walls open to +z"""
+    """a container magazine: two stacks of two standard cargo containers in a U of T-walls open to +z"""
     for i in range(6):
         with at(-4.5 + i * 1.5, -5.6):
             twall(4.0)
@@ -658,10 +930,9 @@ def magazine_b(liv, n=4):
         for i in range(6):
             with at(sx * 5.4, -4.5 + i * 1.5, PI / 2):
                 twall(4.0)
-    for i in range(n):
-        with at(-1.6 + (i % 2) * 3.2, -1.0, 0, (i // 2) * 2.6):
-            put("slate", 0.04, bx(-1.2, 0, -3.0, 1.2, 2.5, 3.0))
-            put(liv, 0.0, bx(-1.2, 1.9, 3.0, 1.2, 2.2, 3.02))
+    for sx in (-1, 1):
+        with at(sx * 1.95, -0.5):
+            containers(2)
 
 
 def pier_b():
@@ -669,6 +940,9 @@ def pier_b():
     put("slate", 0.05, frustum(oct_(2.0), oct_(2.0), 0, 0.9))
     put("armour", 0.08, frustum(oct_(1.5), oct_(1.3), 0.9, 7.6))
     put("concrete", 0.05, frustum(oct_(1.45), oct_(1.45), 7.6, 7.9))
+    kcyl(0, 0, 1.9, 0, 0.9)
+    kstack(1.45, 1.25, 0.9, 7.6, 2)
+    kcyl(0, 0, 1.4, 7.6, 7.9)
 
 
 # =====================================================================================================================
@@ -697,14 +971,21 @@ def motor_a(n, liv, L=22.0, apron=12.0):
             put("lamp", 0.0, bx(xc - 0.6, 5.0, L / 2, xc + 0.6, 5.12, L / 2 + 0.3))
         span = n * 3.75 - 0.8
         put(liv, 0.0, bx(-span, 4.7, L / 2, span, 4.95, L / 2 + 0.02))
+    kprofile([(rx * math.cos(PI * i / 12), 0.3 + ry * math.sin(PI * i / 12)) for i in range(13)], -L / 2, L / 2, 0.6)
+    for zc in (L / 2 - 0.1, -L / 2 + 0.1):                    # the end walls (the arch is shut)
+        for j in range(3):
+            wj = rx * math.sqrt(1 - ((j + 0.8) / 3) ** 2)
+            kbox(-wj, 0.3 + ry * j / 3, zc - 0.15, wj, 0.3 + ry * (j + 1) / 3, zc + 0.15)
     yb = 0.3 + 0.6 * ry
     put("regolith", 0.1, frustum(rect(-rx - 3.4, -L / 2 - 3.4, rx + 3.4, L / 2 - 1.0), rect(-0.84 * rx, -L / 2 - 0.5, 0.84 * rx, L / 2 - 1.0 - 0.55 * ry), 0, yb))
+    kfrustum(rect(-rx - 3.4, -L / 2 - 3.4, rx + 3.4, L / 2 - 1.0), rect(-0.84 * rx, -L / 2 - 0.5, 0.84 * rx, L / 2 - 1.0 - 0.55 * ry), 0, yb, thick=1.2, cap=False)   # (its top is under the arch)
     put("concrete", 0.03, bx(-rx - 1, 0, L / 2, rx + 1, 0.3, L / 2 + apron))
     for i in range(n + 1):
         xl = (i - n / 2) * 7.5
         put("hazard", 0.0, bx(xl - 0.08, 0.3, L / 2 + 0.5, xl + 0.08, 0.31, L / 2 + apron - 1))
     put("steel", 0.03, cyl(0, 0.3 + ry + 0.5, -L / 2 + 4, 0.35, 1.6, 8))
     put("steel", 0.03, cyl(0, 0.3 + ry + 1.35, -L / 2 + 4, 0.7, 0.25, 8, rt=0.45))
+    kcyl(0, -L / 2 + 4, 0.55, 0.3 + ry - 0.3, 0.3 + ry + 1.47)
 
 
 def motor_b(n, liv):
@@ -725,10 +1006,14 @@ def motor_b(n, liv):
         put("lamp", 0.0, bx(xc - 0.6, 5.7, D / 2, xc + 0.6, 5.82, D / 2 + 0.3))
         put("window", 0.0, bx(xc - 2.6, 6.2, D / 2, xc + 2.6, 6.8, D / 2 + 0.02))
     put("roof", 0.06, bx(-W / 2 - 0.3, H, -D / 2 - 0.3, W / 2 + 0.3, H + 0.45, D / 2 + 0.6))
+    kbox(-W / 2, 0.3, -D / 2, W / 2, H, D / 2 + 0.3)
+    kbox(-W / 2 - 0.3, H, -D / 2 - 0.3, W / 2 + 0.3, H + 0.45, D / 2 + 0.6)
     band(rect(-W / 2 - 0.3, -D / 2 - 0.3, W / 2 + 0.3, D / 2 + 0.6), rect(-W / 2 - 0.3, -D / 2 - 0.3, W / 2 + 0.3, D / 2 + 0.6), H + 0.08, H + 0.37, liv)
     with at(W / 2 + 2.5, -1):                                                          # the office
         put("slate", 0.06, bx(-2.5, 0.3, -5, 2.5, 3.9, 5))
         put("roof", 0.04, bx(-2.7, 3.9, -5.2, 2.8, 4.2, 5.2))
+        kbox(-2.5, 0.3, -5, 2.5, 3.9, 5)
+        kbox(-2.7, 3.9, -5.2, 2.8, 4.2, 5.2)
         put("tire", 0.0, bx(-0.6, 0.3, 5, 0.6, 2.5, 5.02))
         put("window", 0.0, bx(1.0, 1.5, 5, 2.1, 2.5, 5.02))
         put("window", 0.0, bx(2.5, 1.5, -3.5, 2.52, 2.5, 3.5))

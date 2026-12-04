@@ -1,13 +1,14 @@
 import { FRONT_OUT, HALL } from './casinoPlan.js'; // casino: where the hall's door wall ends and the forecourt starts
 import * as THREE from 'three';
-import { Kit, T, G, D, GLASS, BEAM, prism, sandbags, container, crate, tank, lightString, junkHeap, PALETTE } from './outpostModels.js';
+import { Kit, T, G, D, GLASS, BEAM, prism, container, crate, tank, lightString, junkHeap, PALETTE } from './outpostModels.js';
 import { FACTIONS, ILMB_WINGS_AT } from './locations.js';
 import { pixelFont } from './fonts.js';
 import { glow, glowShared, gradientMap } from './toon.js';
 import { patchBermMaterial } from './moonSkins.js';
 import { market, tickerText } from './market.js';
 import { casinoNode, casinoSlot, lotNode, lotSlot } from './models.js';
-import { keplerModel, keplerSlot } from './models.js';
+import { keplerModel, keplerSlot, militaryModel, militarySlot } from './models.js';
+import { CARGO_OF } from './outpostLooks.js';
 import { KEPLER_PAD, DOOR_HEX, TUNNEL, HALL_FLAGS, SHOP_SCALE, SHOP_OFF, SHOP_UNITS, TOWN_LAYOUT, keplerLayout } from './keplerLayout.js';
 import { bakeUnitRow } from './ilmbCore.js';
 import { waterMesh } from './fountainFx.js';
@@ -1353,7 +1354,16 @@ export function keplerPiece(k, name, x, z, yaw = 0, { door = DOOR_HEX.sage, turn
   if (scale !== 1) { k.base.multiply(new THREE.Matrix4().makeScale(scale, scale, scale)); k.sc = scale; }
   k.baked(M.root, mat, s ? new THREE.Matrix4().makeScale(s[0], 1, s[1]) : new THREE.Matrix4());
   if (M.lock) k.baked(M.lock, mat, nodeMatrix(M.lock, new THREE.Matrix4().makeRotationY(turn)));
-  for (const { pos: p, data: d } of M.cols) {
+  bakeCols(k, M.cols, turn);
+  k.at();
+  k.sc = 1;
+  return M;
+}
+
+// A Blender piece's `col` pivots (wing_kit col()) as kit colliders in the current frame; those marked `lock` turned by `turn`
+// about the piece's middle (a geodesic dome's airlock)
+function bakeCols(k, cols, turn = 0) {
+  for (const { pos: p, data: d } of cols) {
     const t = d.lock ? turn : 0, c = Math.cos(t), sn = Math.sin(t);
     const px = p.x * c + p.z * sn, pz = -p.x * sn + p.z * c;
     if (d.shape === 'box') k.solid(d.hx, d.hy, d.hz, px, pz, (d.yaw || 0) + t, p.y, d.pitch || 0);
@@ -1361,9 +1371,6 @@ export function keplerPiece(k, name, x, z, yaw = 0, { door = DOOR_HEX.sage, turn
     else if (d.shape === 'hcyl') k.hcyl(d.r, d.len, px, pz, (d.yaw || 0) + t, p.y);
     else if (d.shape === 'sphere') k.sphere(d.r, px, p.y, pz);
   }
-  k.at();
-  k.sc = 1;
-  return M;
 }
 
 // A hab dome: 'A' the Shield (turns whole to its door), 'B' the Geode (its solar facets keep facing +z, the sunward side;
@@ -1497,6 +1504,13 @@ export function radar(k, x, y, z, w, color, speed = 0.8) {
   k.dyn(rd, x, y, z);
 }
 
+// A searchlight's soft light cone, `reach` long down its head's +z from the lens
+function beamCone(reach) {
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(reach * 0.13, reach, 16, 1, true).rotateX(-Math.PI / 2).translate(0, 0, reach / 2 + 0.7), BEAM(0xfff3b0, 0.12));
+  cone.renderOrder = 3;
+  return cone;
+}
+
 // Searchlight: pedestal, tilted housing, soft light cone, sweeping (dynamic).
 export function searchlight(k, x, y, z, reach = 40) {
   const sl = new THREE.Group();
@@ -1504,8 +1518,7 @@ export function searchlight(k, x, y, z, reach = 40) {
   const head = new THREE.Group(); head.position.y = 1.15; head.rotation.x = 0.35; sl.add(head);
   const hous = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.48, 1.3, 10).rotateX(Math.PI / 2), T(LIGHT)); head.add(hous);
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.06, 10).rotateX(Math.PI / 2), G(0xfffbe0)); lens.position.z = 0.66; head.add(lens);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(reach * 0.13, reach, 16, 1, true).rotateX(-Math.PI / 2).translate(0, 0, reach / 2 + 0.7), BEAM(0xfff3b0, 0.12));
-  cone.renderOrder = 3; head.add(cone);
+  head.add(beamCone(reach));
   sl.userData.spin = 0.5;
   k.dyn(sl, x, y, z);
 }
@@ -1538,100 +1551,41 @@ export function dressIlmb(world, loc, { core = true } = {}) {
 }
 
 // =============================================================================================
-// Military bases (Vostok, Daedalus): sloped command bunker with slits, masts and radar; Quonset barracks; searchlight tower;
-// tank traps, sandbag nests; fuel and ammo.
+// Military bases (Vostok, Daedalus): each whole from Blender (military.glb, tools/blender/build_military.py;
+// docs/military-proposals): Daedalus builds draft A, "Redoubt" (dug in: a command bunker under a regolith mound, banked arch
+// barracks and motor bay, cast walls and gun redoubts behind a glacis), Vostok draft B, "Blockhouse" (a concrete command
+// block with a glazed cab, two-storey module barracks, T-wall panels with a catwalk, cast gun towers, a steel motor shed).
+// The radar and the searchlight turn; the flood masts and the magazine's containers are the shared props. world.js
+// buildMilitary adds the guns (on the model's mounts), the dish, the flag and the road out, where the model says.
 // =============================================================================================
-export function dressBase(world, loc) {
-  const small = !!loc.small;
-  settle(world, loc, 9901 + loc.id.length * 17, (k, { fc }) => {
-    // command bunker: armoured octagonal frustum; slits, faction band and armour plates sit flush on each leaning face so it
-    // reads square from every side; glazed command deck and masts on top; recessed blast door
-    const R = small ? 13 : 21, H = small ? 9 : 12.5;
-    const tilt = Math.atan((R * 0.18 * Math.cos(Math.PI / 8)) / H); // face lean (measured across the face)
-    const face = (j) => (j + 0.5) * (TAU / 8);              // face centres (cylinder vertices at j*45deg)
-    const ap = (h) => (R - R * 0.18 * (h / H)) * Math.cos(Math.PI / 8); // apothem at height h
-    k.at(0, 0, -Math.PI / 8); // face 0 (the door's) looks down the approach, +z
-    k.cyl(R * 1.12, R * 1.16, 0.8, 8, T(CONC), 0, 0, 0, { outline: 0.06 });
-    k.cyl(R * 0.82, R, H, 8, T(0x4a4660), 0, 0.8, 0, { outline: 0.18 });
-    for (let j = 0; j < 8; j++) {
-      const a = face(j);
-      const at = (h, out) => [Math.sin(a) * (ap(h) + out), 0.8 + h, Math.cos(a) * (ap(h) + out)];
-      // yaw then pitch, so plates sit square on each face rather than skewed by a world-axis tilt
-      const fq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-tilt, a, 0, 'YXZ'));
-      const plate = (w, hh, d, h, out, mat) => { const [x, y, z] = at(h, out); k.add(new THREE.BoxGeometry(w, hh, d), mat, x, y, z, { q: fq, outline: 0.03 }); };
-      const side = 2 * ap(0.62 * H) * Math.tan(Math.PI / 8) * 0.86;
-      if (j !== 0) plate(side * 0.7, 0.55, 0.2, H * 0.55, 0.06, T(0x1d1a29));   // firing slit
-      if (j !== 0) plate(side * 0.6, 0.18, 0.14, H * 0.55 - 0.42, 0.1, G(fc)); // slit glow
-      plate(side, 0.4, 0.16, H * 0.86, 0.08, T(fc));                           // faction band
-      plate(side * 0.92, H * 0.28, 0.25, H * 0.18, 0.1, T(0x3a3550));          // armour skirt
+const militaryMat = (slot) => (slot === 'cleared' ? CLEARED() : slotMat(militarySlot(slot)));
+export function dressMilitary(world, loc) {
+  const M = militaryModel(`${loc.faction === 'daedalus' ? 'a' : 'b'}_${loc.small ? 'post' : 'base'}`);
+  settle(world, loc, 9901 + loc.id.length * 17, (k) => {
+    k.floorCols = true; // (the aprons, footings and slabs)
+    k.baked(M.root, militaryMat, new THREE.Matrix4());
+    bakeCols(k, M.cols);
+    if (M.radar) {
+      const rd = part(0xffffff, (q) => q.baked(M.radar, militaryMat, new THREE.Matrix4()));
+      rd.userData.spin = 0.8;
+      k.dyn(rd, M.radar.pos.x, M.radar.pos.y, M.radar.pos.z);
     }
-    // eaves, glazed command deck, cap
-    k.cyl(R * 0.86, R * 0.86, 0.8, 8, T(0x3a3550), 0, H + 0.8, 0, { outline: 0.06 });
-    k.cyl(R * 0.52, R * 0.6, 2.6, 8, T(0x5b5870), 0, H + 1.6, 0, { outline: 0.1 });
-    k.cyl(R * 0.53, R * 0.58, 0.9, 8, G(0x9be7ff), 0, H + 2.4, 0, { outline: 0 });
-    k.cyl(R * 0.62, R * 0.62, 0.5, 8, T(fc), 0, H + 4.2, 0, { outline: 0.04 });
-    // four corner masts with beacons
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * TAU + TAU / 8, rr = R * 0.5;
-      k.cyl(0.08, 0.12, 6, 5, T(DARK), Math.sin(a) * rr, H + 4.7, Math.cos(a) * rr, { outline: 0.02 });
-      k.ball(0.25, G(i % 2 ? 0xff2a4a : fc), Math.sin(a) * rr, H + 10.9, Math.cos(a) * rr, { outline: 0 });
+    if (M.searchlight) { // the housing tips 0.35 rad down toward +z about its trunnion at 1.7 m; the beam leaves its lens
+      const sl = new THREE.Group();
+      sl.add(part(0xffffff, (q) => q.baked(M.searchlight, militaryMat, new THREE.Matrix4())));
+      const head = new THREE.Group();
+      head.position.y = 1.7;
+      head.rotation.x = 0.35;
+      head.add(beamCone(46));
+      sl.add(head);
+      sl.userData.spin = 0.5;
+      k.dyn(sl, M.searchlight.pos.x, M.searchlight.pos.y, M.searchlight.pos.z);
     }
-    radar(k, 0, H + 4.7, 0, small ? 4 : 6, fc, 0.9);
-    // blast door recessed in the +z face, hazard stripes, a lamp each side
-    {
-      k.at(0, 0, 0);
-      k.box(6.4, 5, 2.2, T(0x3a3550), 0, 0.8, R * 0.98, { outline: 0.06 });
-      k.box(4.6, 3.8, 0.2, T(0x1d1a29), 0, 0.8, R * 0.98 + 1.12, { outline: 0 });
-      k.box(0.08, 3.8, 0.24, T(DARK), 0, 0.8, R * 0.98 + 1.14, { outline: 0 });
-      for (let i = 0; i < 7; i++) k.box(0.66, 0.4, 0.22, T(i % 2 ? DARK : YEL), -2.0 + i * 0.66, 4.7, R * 0.98 + 1.13, { outline: 0 });
-      for (const sx of [-1, 1]) { k.box(0.5, 0.5, 0.3, G(WARM), sx * 2.8, 3.6, R * 0.98 + 1.15, { outline: 0 }); }
-      k.box(5.2, 0.3, 2.6, T(CONC), 0, 0, R * 0.98 + 2.4, { outline: 0.03 });
-      k.solid(3.2, 2.9, 1.1, 0, R * 0.98);
-    }
-    k.at();
-    // stacked colliders follow the wall slope (R at the foot, 0.82R at the eaves), then the roof
-    for (let i = 0; i < 4; i++) k.column(R * (1 - 0.18 * (i + 0.5) / 4) + 0.2, (H * (i + 1)) / 4, 0, 0, (H * i) / 4);
-    k.column(R * 0.72, H + 3, 0, 0, H);
-    // Quonset barracks round the yard, doors toward the bunker (clear of the +x gate lane, dish, searchlight tower and fuel)
-    const hut = (a, d, r, len) => { const x = Math.cos(a) * d, z = Math.sin(a) * d; quonset(k, x, z, r, len, 0x5b5870, Math.atan2(-x, -z), fc); };
-    if (!small) {
-      for (const [a, d] of [[1.25, 62], [2.2, 60], [-2.05, 61], [-1.05, 62]]) hut(a, d, 8, 30);
-      // fuel tanks, ammo dump
-      k.at(-48, -20);
-      tank(k, 0, 0, 3, 7, 0x6b6f78, fc);
-      tank(k, 7.5, 0, 3, 7, 0x6b6f78, fc);
-      k.at();
-      for (let i = 0; i < 6; i++) crate(k, 48 + (i % 3) * 1.6, 0, 22 + Math.floor(i / 3) * 1.6, 1.4, 0x4f5a42, 0.1);
-    } else {
-      for (const [a, d] of [[2.1, 38], [-1.9, 37]]) hut(a, d, 5.5, 18);
-    }
-    // searchlight tower
-    const tx = -30, tz = -30, th = small ? 24 : 34;
-    k.at(tx, tz);
-    k.box(6, 0.6, 6, T(CONC), 0, 0, 0, { outline: 0.04 });
-    lattice(k, 0, 0, th, 2.4, 1.4, Math.round(th / 5), T(0x5b5870), T(DARK), { r: 0.24 });
-    k.box(5, 0.4, 5, T(DARK), 0, th, 0, { outline: 0.05 });
-    k.box(3.6, 2.4, 3.6, T(0x5b5870), 0, th + 0.4, 0, { outline: 0.06 });
-    k.box(3.64, 0.8, 3.64, G(0xff2a4a), 0, th + 1.5, 0, { outline: 0 });
-    k.box(4.4, 0.4, 4.4, T(fc), 0, th + 2.8, 0, { outline: 0.04 });
-    k.blinker(1.6, th + 4.4, 1.6, 0xff2a4a, 0.4);
-    k.solid(2.4, th / 2, 2.4, 0, 0);
-    k.at();
-    searchlight(k, tx, th + 3.2, tz, 46);
-    // tank traps inside the gate
-    const wallR = small ? 55 : 95;
-    for (let i = 0; i < (small ? 4 : 6); i++) {
-      const x = wallR - 10 - (i % 3) * 4, z = (i % 2 ? 1 : -1) * (9 + (i % 3) * 2.5);
-      k.at(x, z, i);
-      for (const r of [[0, 0, 0.7], [0.7, 0, -0.7], [0, 0.7, 0.7]]) k.add(new THREE.BoxGeometry(0.35, 2.4, 0.35), T(0x55505e), 0, 0.9, 0, { rx: r[0] + 0.3, ry: r[1], rz: r[2], outline: 0.03 });
-      k.column(0.9, 1.8, 0, 0);
-      k.at();
-    }
-    // sandbag nests either side of the gate lane (clear of the large bunker)
-    sandbags(k, wallR * 0.42, wallR * 0.3, 3.2, 0.3, 4.2, 2);
-    sandbags(k, wallR * 0.42, -wallR * 0.3, 2.6, 2.2, 6.0, 2);
-    floodMast(k, wallR * 0.65, -wallR * 0.6, 12); floodMast(k, -wallR * 0.6, wallR * 0.45, 12);
+    for (const m of M.masts) floodMast(k, m.pos.x, m.pos.z, 12);
+    for (const c of M.crates) cargoStack(k, c.pos.x, c.pos.z, c.data.n || 1, CARGO_OF[loc.faction] || ['spacecom'], c.data.yaw || 0);
   });
+  for (const m of M.mounts) world.mount(loc, m.pos.x, m.pos.z, m.pos.y, { wall: true });
+  return M;
 }
 
 // =============================================================================================

@@ -5,6 +5,24 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The military bases, rebuilt in Blender** (docs/military-proposals: one draft per faction). All four bases are now
+  `tools/blender/build_military.py` -> `src/assets/military.glb` (100,616 triangles, 1.8 MB compressed), each base whole:
+  Daedalus Citadel and the Forward Post in draft A, "Redoubt" (a command bunker under a regolith mound with an armoured
+  cupola, barracks and a motor bay under banked arches, cast walls with a walk and parapet behind a glacis, cast gun
+  redoubts, a lattice searchlight tower, a bermed fuel revetment, an earth-covered magazine, cast weapons pits), Bastion
+  Vostok-9 and the Vostok-4 Outpost in draft B, "Blockhouse" (a concrete command block with a glazed cab and a porch,
+  two-storey module barracks with a walkway, a steel motor shed, T-wall panels with a catwalk, cast gun towers, a
+  concrete searchlight tower, a bunded tank farm, a T-walled magazine, jersey barriers and dragon's teeth). On the revised
+  plan: the buildings 1.2 times their old size (1.15 at a post), the bunker's door toward the gap in the wall, a ring road
+  round it with paths from every door, the wall a closed polygon with piers at its corners and its gap at +x left open, each
+  gun on a seat at its tower's middle (the guns stay the game's turret). Every piece has its own colliders; the bases'
+  layout is checked as they are built (`military_plan.py`). In the game (`settlements.js` dressMilitary, `world.js`
+  buildMilitary): the radar and the searchlight turn, the magazine's ammo is standard cargo containers, the flood masts,
+  dish and flag stand where the model says (the dish moved from (30, 30) to (40, 30) at a base and (33, 32) at a post, the
+  flag out to 78 m at a base), and a road strip runs from the bunker out through the gap 70 m past the wall
+  (`traffic.js` pavedStrip takes a width, `hw`: this one 10 m across). The code-built bunker, Quonset barracks, searchlight
+  tower, sandbags, wall and bastions go from the bases (`dressBase` removed; `wallB` and `bastion` stay for the old ILMB
+  core). The Asset Row's Vostok items are wider for the new footprint.
 - **The military bases: two proposals** (docs/military-proposals; nothing in the game yet). A Blender kit in two drafts for
   the four bases, each rendered as a base, a post and piece by piece: A, "Redoubt" (a
   command bunker under a regolith mound, banked arch barracks, walls and bastions of regolith-filled bins) and B,

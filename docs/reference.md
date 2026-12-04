@@ -216,8 +216,8 @@ Wreck it for ₵800 and, the first time, his Junk Mortar. Not while you ride wit
 | Meridian Exchange · Shackleton Radar Array · Helium-3 Exchange | Meridian | Trade hub with live ticker and motor pool; radar dishes; strip-mine |
 | Kepler Civic Center · Tranquility Commons · Aldrin Heights · Twilight Waystation · Hertzsprung Refuge | Kepler | Towns, rest and repair: hab domes, raised modules and longhouses round lanes and courts of cleared regolith, shops and market stalls (Main Street at Twilight, the Caterpillar at Aldrin, the Courtyard at Tranquility and Hertzsprung); the Civic Center has Earthrise Hall and the one road |
 | Farside Listening Post | SPACECOM (dark side) | Hazard-pay dish array |
-| Bastion Vostok-9 · Vostok-4 Outpost | Vostok | Restricted |
-| Daedalus Citadel · Forward Post | Daedalus (dark side) | Restricted |
+| Bastion Vostok-9 · Vostok-4 Outpost | Vostok | Restricted. The Blockhouse: a concrete command block with a glazed cab, two-storey barracks, a steel motor shed, T-wall panels with a catwalk, cast gun towers; a ring road and a road out through the gap in the wall |
+| Daedalus Citadel · Forward Post | Daedalus (dark side) | Restricted. The Redoubt, dug in: a command bunker under a regolith mound, barracks and motor bay under banked arches, cast walls and gun redoubts behind a glacis; a ring road and a road out through the gap in the wall |
 | Rustmoon Hold · Scrapjaw Gulch · Blackrock Den · Gloom Harbor | Rustmoon (dark side) | Stolen cargo is fenced here |
 | Lucky Crater Casino | | About 1 km from the ILMB |
 | Chimera Downs | | Racecourse |
@@ -443,7 +443,8 @@ src/
   missions.js      contracts, pickup and delivery, payouts
   world.js         sky, settlement layout, colliders, ambient life
   settlements.js   detailed settlements and landmarks; the Kepler towns laid out from keplerLayout.js with kepler.glb's
-                   pieces (buildTown, keplerPiece, keplerDome, keplerHall, keplerTunnel)
+                   pieces (buildTown, keplerPiece, keplerDome, keplerHall, keplerTunnel); the military bases from
+                   military.glb (dressMilitary)
   market.js        Meridian stock market for the ticker
   traffic.js       pads, flights, passengers, roads, land-trains, cars; roads inside a place (loc.inner: the ILMB's inner
                    ring and gate roads, driven by cars and buggies) and its own traffic
@@ -498,6 +499,9 @@ src/
     kepler.glb       the Kepler town kit: hab domes A and B at the sizes the towns use, Earthrise Hall (its clock hands as
                      pivots), raised modules, longhouse, stall, bench, greenhouse, water tank, tunnel, solar rows, cleared
                      ground tiles, route markers (colliders as pivots; models.js keplerModel)
+    military.glb     the four military bases whole, Daedalus's in draft A "Redoubt", Vostok's in B "Blockhouse"
+                     (colliders, gun mounts, the turning radar and searchlight, container stacks and the dish, flag and
+                     flood masts' spots as pivots; models.js militaryModel)
     outposts.glb     the small outposts built in Blender (the kinds in staticContract.js GLB_KINDS; ?outpostGlb=0 for the
                      code-built ones; spec in docs/outpost-glb.md)
 tools/
@@ -600,8 +604,11 @@ tools/
                               pieces kepler_kit.py's (on wing_kit.py)
     kepler_kit.py          the Kepler town kit's palette and pieces: dome A "the Shield", dome B "the Geode", Earthrise
                               Hall and its Earth dial, the station pieces (also the proposals' kit)
+    build_military.py      -> military.glb, the four military bases (docs/military-proposals: A for Daedalus, B for Vostok)
     military_kit.py        the military bases' kit in two drafts (docs/military-proposals): A "Redoubt", B "Blockhouse";
-                              on kepler_kit.py's frame and helpers
+                              on kepler_kit.py's frame and helpers; their colliders and the game's marks
+    military_plan.py       the bases' plan: a whole base or post from the kit, and its layout check (build_military.py
+                              and proposals/military_base.py)
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
@@ -619,8 +626,8 @@ tools/
                            domes, the pieces or hall A lined up), kepler_hall_b.py (the hall not picked), kepler_town.py (a
                            layout stood up in 3D), preview_kepler.py (renders them all; its run() is also the library
                            preview_military.py uses); the military bases' drafts (docs/military-proposals, on
-                           ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B; a base
-                           prints its layout check),
+                           ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B, on
+                           ../military_plan.py; a base prints its layout check),
                            preview_military.py (renders them)
 ```
 
