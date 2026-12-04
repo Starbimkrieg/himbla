@@ -81,6 +81,7 @@ These are procedural or effects, and Blender would only make them worse or slowe
 4. ~~**Military bases**~~: done (December 2026): one draft of the kit per faction, A "Redoubt" for Daedalus, B "Blockhouse"
    for Vostok (docs/military-proposals). The code-built wall (`world.js` wallB, bastion) stays only for the old ILMB core.
 5. **Pirate dens**: shanties, wreck hulls, lookout, heaps (it can share parts with the Scrap Shack and Junk Pile).
+   Proposed (December 2026): two drafts of a kit, A "Boneyard" and B "Stackyard" (docs/pirate-proposals).
 6. **Meridian Exchange tower and halls**, then the **Helium-3 Exchange** (excavator, derrick, spheres).
 7. **The bosses and Kade's truck**: vehicles, where Blender shows most against code.
 8. **Townsfolk**: a skinned Blender body like the courier's, with the outfit looks as slots.

@@ -5,6 +5,15 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The pirate dens: two proposals** (docs/pirate-proposals; nothing in the game yet). A Blender kit in two drafts for
+  Rustmoon's places, each rendered as a den, as Rustmoon Hold, as a camp and piece by piece: A, "Boneyard" (the hall a
+  gutted freighter torn open into a hangar with rooms and a gallery inside, plate shacks with ship hatches and portholes, a
+  wheelhouse lookout on a girder trestle, the Hold's ring of wrecks stockaded together, a camp round a crashed lander's
+  cabin) and B, "Stackyard" (the hall a U of stolen containers three high with a catwalk and the chief's hut under the
+  clan's lit jaw, container shacks, a lookout of three boxes on end, the Hold walled with boxes and 40 ft gatehouses, a
+  camp of inflatable shelters). Both keep the spots the game builds on (flags, signal pylons, heat lamps, the camps'
+  fire) and check their layouts as they're built. The kit is `tools/blender/pirate_kit.py`, the places
+  `tools/blender/proposals/pirate_den.py` and the renders `preview_pirate.py`.
 - **The military bases, rebuilt in Blender** (docs/military-proposals: one draft per faction). All four bases are now
   `tools/blender/build_military.py` -> `src/assets/military.glb` (100,616 triangles, 1.8 MB compressed), each base whole:
   Daedalus Citadel and the Forward Post in draft A, "Redoubt" (a command bunker under a regolith mound with an armoured

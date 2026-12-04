@@ -609,6 +609,8 @@ tools/
                               on kepler_kit.py's frame and helpers; their colliders and the game's marks
     military_plan.py       the bases' plan: a whole base or post from the kit, and its layout check (build_military.py
                               and proposals/military_base.py)
+    pirate_kit.py          the pirate dens' kit in two drafts (docs/pirate-proposals): A "Boneyard", B "Stackyard"; on
+                              military_kit.py's (and so kepler_kit.py's) frame and helpers
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
@@ -628,7 +630,9 @@ tools/
                            preview_military.py uses); the military bases' drafts (docs/military-proposals, on
                            ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B, on
                            ../military_plan.py; a base prints its layout check),
-                           preview_military.py (renders them)
+                           preview_military.py (renders them); the pirate dens' drafts (docs/pirate-proposals, on
+                           ../pirate_kit.py): pirate_den.py (a den, Rustmoon Hold, a camp or the pieces of draft A or B,
+                           each set printing its layout check), preview_pirate.py (renders them)
 ```
 
 **Blender models:** each builder runs in Blender's Scripting tab or headless (`tools/setup-blender.sh` installs
