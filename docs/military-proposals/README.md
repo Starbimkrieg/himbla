@@ -6,13 +6,27 @@ octagonal command bunker with a turning radar, Quonset barracks, a lattice searc
 traps, sandbag nests) and `world.js` buildMilitary (the wall ring, wallB, with a gap at +x, and its gun bastions). The two
 factions' bases are the same buildings in two colours.
 
-Two drafts of a kit to replace them, each shown as a whole base in Vostok's colours, as a post in Daedalus's, and piece by
-piece. The kit is `tools/blender/military_kit.py`, the bases `tools/blender/proposals/military_base.py`, the renders
+Two drafts of a kit to replace them, each shown as a whole base, as a post, and piece by piece, in the colours of the
+faction it was picked for (A Daedalus's purple, B Vostok's red). The kit is `tools/blender/military_kit.py`, the bases `tools/blender/proposals/military_base.py`, the renders
 `preview_military.py`. The pictures are Cycles renders with Freestyle ink, not the game's toon shader: shapes, sizes and
-colours are the game's, the shading is softer. The drafts have no colliders or pivots. The turret on each bastion is a
-stand-in block (the game's is Bastion, `turret.glb`), the ammo containers are stand-in boxes (the game's would be the
+colours are the game's, the shading is softer. The drafts have no colliders or pivots. The turret on each bastion is the
+game's (Bastion, built from `tools/blender/build_turret.py` at the game's size, in the faction's colour), the ammo containers are stand-in boxes (the game's would be the
 standard cargo container), and the dish, flood masts and flag are left out (the dish is Blender already; the masts and flag
 are shared props); their places are kept clear.
+
+## Picked: one draft per faction
+
+**Daedalus builds A, Redoubt (the Citadel and the Forward Post); Vostok builds B, Blockhouse (Bastion Vostok-9 and the
+Vostok-4 Outpost).** The renders now show each draft in its faction's colours.
+
+**The guns, as the ILMB's** (revision 3): each bastion carries the game's turret, Bastion, in the faction's colour (its
+body in it, its lenses lit in it), the size the game builds it at the bases (the ILMB's are 1.35 times that). The gun
+towers' tops are the ILMB's: from a crisp edge at the drum's top a straight taper in to a seat just wider than the
+turret's foot (2.8 m round), a dark collar on it with a lit band in the faction's colour, the turret at the seat's middle at
+11.1 m as before. The faction band sits just under the edge. A's flat deck, its rail, the gun pedestal and the ladder are
+gone (as the ILMB's flat gun decks went); A's taper is concrete on its cast drum, B's armour on its octagon. The drums are
+taller to meet the taper (A's to 10.2 m, B's to 10.1 m), the gun's height unchanged. Also: the B barracks' lowest stair
+treads stood above their stringers (the structure audit had it, the last round missed it); the stringers now run under them.
 
 ## Revision 2 (asked for after the first round)
 
@@ -60,21 +74,21 @@ windows glow. Today's red glow bands round the searchlight cab and bastions go.
 | Barracks | A ribbed arch banked with regolith to 0.6 of its height and over its back; a steel end wall, an airlock vestibule with the door framed in the faction's colour | Two storeys of armoured modules, a door and a window to each, a walkway along the front, a stair up the end; the roof edge is the faction band |
 | Motor bay | A wide low arch banked like the barracks, roller doors in its steel end wall, the band over them | A steel shed, roller doors between pilasters, a clerestory, a lean-to office, the band on its fascia |
 | Wall | Cast regolith, 6 m to the walk, the parapet to 7.4 m with embrasures; a glacis outside; steps up the inside every 24 m; piers at the corners | T-wall panels 1.5 m wide, 7 m tall; a steel catwalk behind at 5.6 m; concrete columns at the corners |
-| Bastion | A cast drum in a glacis, lit slits, the band on its coping, a steel deck and rail, the gun's pedestal at its middle, a ladder | A cast concrete octagon, lit slits, the band under its top, which tapers to the gun's seat at its middle (as the ILMB's towers) |
+| Bastion | A cast drum in a glacis, lit slits, the band under its top edge; a concrete taper in to the turret's seat, a dark collar with a lit band (as the ILMB's towers) | A cast concrete octagon, lit slits, the band under its top edge; it tapers to the turret's seat, a dark collar with a lit band (as the ILMB's towers) |
 | Gate | Two cast towers, a steel gantry with the band and lamps, a boom, a guard hut | Two battered concrete towers banded at the top, a sliding gate parked open, a guard booth under a canopy beside the lane |
 | Searchlight tower | A square steel lattice, a railed deck, a cabin with a lit window band, the band on its roof edge, a ladder | A round concrete shaft with lit stair slits, a glazed cab widening upward, the band round its roof |
 | Defences | Steel hedgehogs; cast weapons pits | Steel hedgehogs; jersey barriers; dragon's teeth outside the gate |
 | Fuel / ammo | Two horizontal tanks in a U of regolith bank; an earth-covered magazine, its containers in front | Two upright tanks on a concrete bund; containers in a U of T-walls |
-| Triangles (the drafts, stand-in turrets included) | a base 42.7k, a post 26.3k | a base 27.8k, a post 17.3k |
+| Triangles (the drafts, the turrets included) | a base 49.9k, a post 31.7k (the turrets 1.5k each) | a base 40.0k, a post 26.4k |
 
 ## A: Redoubt
 
-![A base in Vostok's colours](a_base_aerial.jpg)
+![A base in Daedalus's colours](a_base_aerial.jpg)
 
 | | |
 |---|---|
 | ![The plan from above: the ring road, the road out, the paths](a_base_plan.jpg) | ![The gate from outside](a_base_gate.jpg) |
-| ![The yard: the bunker's portal at the head of the road](a_base_yard.jpg) | ![A post in Daedalus's colours](a_post_aerial.jpg) |
+| ![The yard: the bunker's portal at the head of the road](a_base_yard.jpg) | ![A post](a_post_aerial.jpg) |
 | ![The post from above](a_post_plan.jpg) | ![The post's yard](a_post_yard.jpg) |
 
 ![A's pieces](a_pieces_all.jpg)
@@ -94,7 +108,7 @@ windows glow. Today's red glow bands round the searchlight cab and bastions go.
 | | |
 |---|---|
 | ![The plan from above](b_base_plan.jpg) | ![The gate from outside](b_base_gate.jpg) |
-| ![The yard: the command block's porch at the head of the road](b_base_yard.jpg) | ![A post in Daedalus's colours](b_post_aerial.jpg) |
+| ![The yard: the command block's porch at the head of the road](b_base_yard.jpg) | ![A post](b_post_aerial.jpg) |
 | ![The post from above](b_post_plan.jpg) | ![The post's yard](b_post_yard.jpg) |
 
 ![B's pieces](b_pieces_all.jpg)
@@ -109,10 +123,7 @@ windows glow. Today's red glow bands round the searchlight cab and bastions go.
 
 ## The questions
 
-1. **Which draft:** A, B, or **one per faction**. The factions' blurbs already split this way: Daedalus is "dug into the
-   far side" (A, Redoubt), Vostok is "a chain of hard-line military bases" behind "gun walls" (B, Blockhouse). Two kits
-   is about twice the building, but it makes the two sides of the war look like two armies rather than two paint jobs.
-   **Recommendation: one per faction**, Daedalus A and Vostok B.
+1. **Which draft:** answered: one per faction, Daedalus A and Vostok B.
 2. **The gate:** both drafts close the wall's open gap with a gate, keeping a 14 m way through. Keep it, or leave the gap
    open as today?
 3. **The plan:** the revised one above (the bunker facing the gate, the ring road and paths, the moved tower, stores, pits,

@@ -24,10 +24,10 @@ exec(open(os.path.join(REPO, "tools", "blender", "kepler_kit.py"), encoding="utf
 MIL_HEX = {
     "armour": 0x4A4660, "slate": 0x6B6F78, "cast": 0x9E97AE, "hazard": 0xFFD23F, "tire": 0x1D1A29, "plate": 0x7A7690,
     "vostok": 0xFF3B5C, "daedalus": 0xC77DFF,
-    "vostok_lit": 0xFF3B5C, "daedalus_lit": 0xC77DFF,
+    "vostok_lit": 0xFF3B5C, "daedalus_lit": 0xC77DFF, "amber": 0xFFD23F,
 }
 HEX.update(MIL_HEX)
-GLOW_SLOTS.update({"vostok_lit": 3.0, "daedalus_lit": 3.0})
+GLOW_SLOTS.update({"vostok_lit": 3.0, "daedalus_lit": 3.0, "amber": 4.0})
 SLOT_COLORS.update({k: S(v) for k, v in MIL_HEX.items()})
 
 
@@ -128,12 +128,38 @@ def hedgehog(yaw=0.0):
             put("steel", 0.03, box(0, 0.95, 0, 0.3, 2.5, 0.3, (rx, 0, rz)))
 
 
-def turret_standin():
-    """the defence turret's place, for the renders only (the game's is turret.glb, Bastion): head height 3.1 above its foot"""
-    put("armour", 0.04, cyl(0, 1.0, 0, 1.1, 2.0, 8, rt=0.95))
-    put("slate", 0.04, bx(-1.2, 2.0, -1.3, 1.2, 3.4, 1.4))
-    for sx in (-0.35, 0.35):
-        put("dark", 0.02, cyl(sx, 2.8, 2.8, 0.12, 2.8, 6, rot=(PI / 2, 0, 0)))
+TURRET = []                                      # the game's turret's parts, once built: (slot, ink, verts, faces)
+TURRET_SLOT = {"panel": "armour", "red": "redlamp"}
+
+
+def turret(liv):
+    """the game's defence turret, Bastion (tools/blender/build_turret.py, built here once without exporting), in the
+    faction's colours as the game paints it (its body the faction's colour, its lenses lit in it); its foot on y 0, its
+    guns toward +z. The game's size (only the ILMB's are scaled up, 1.35)."""
+    if not TURRET:
+        src = os.path.join(REPO, "tools", "blender", "build_turret.py")
+        was = os.environ.get("MOONRUNNER_EXPORT")
+        os.environ["MOONRUNNER_EXPORT"] = "0"
+        g = {"__file__": src, "__name__": "__turret__"}
+        exec(open(src, encoding="utf-8").read(), g)
+        if was is None:
+            del os.environ["MOONRUNNER_EXPORT"]
+        else:
+            os.environ["MOONRUNNER_EXPORT"] = was
+        bpy.context.view_layer.update()
+        c = bpy.data.collections[g["COLL"]]
+        for o in list(c.objects):
+            if o.type == "MESH":
+                w = o.matrix_world
+                vs = [w @ v.co for v in o.data.vertices]
+                TURRET.append((o.active_material.name.split(".")[0], o.get("ink", 0.0), [(v.x, v.z, -v.y) for v in vs],
+                               [tuple(p.vertices) for p in o.data.polygons]))
+        for o in list(c.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.collections.remove(c)
+    for slot, ink, vs, fs in TURRET:
+        slot = liv if slot == "body" else liv + "_lit" if slot == "lens" else TURRET_SLOT.get(slot, slot)
+        put(slot, ink, (vs, fs))
 
 
 # =====================================================================================================================
@@ -257,30 +283,39 @@ def pier_a():
     put("regolith", 0.06, sector([(2.4, 0), (6.0, 0), (2.4, 2.2)], 0, PI, 12))
 
 
-def bastion_a(r, liv, deck=9.1, ped=2.0):
+SEAT, COLLAR = 2.8, 0.25        # the turret's seat atop a gun tower: a collar just wider than its foot (2.5), as the ILMB's
+TAPER = 0.6                     # the tower top's rise per metre in toward the seat
+
+
+def seat(sides, r_top, y_top, top, liv, ink=0.1, slot="armour"):
+    """a gun tower's top, as the ILMB's: from a crisp edge at the drum's top (vertex radius r_top at y_top) a straight taper
+    in to the seat, its dark collar on top up to `top`, where the turret stands, a lit band round the collar in the
+    faction's colour"""
+    a0 = PI / 2 if sides > 8 else PI / 8
+    y1 = top - COLLAR
+    put(slot, ink, frustum(ngon(r_top, sides, a0), ngon(SEAT, sides, a0), y_top, y1))
+    put("dark", 0.05, frustum(ngon(SEAT, sides, a0), ngon(SEAT, sides, a0), y1, top))
+    band(ngon(SEAT, sides, a0), ngon(SEAT, sides, a0), y1 + 0.05, top - 0.04, liv + "_lit")
+
+
+def bastion_a(r, liv, top=11.1):
     """A gun redoubt of cast regolith: a drum battered from r + 0.3 to r - 0.3, banked round with a glacis to 2.4 m; lit
-    slits; a concrete coping with the faction band round it, a steel deck and its rail; the gun's pedestal at the middle
-    (the gun at deck + ped: the mount moves to the bastion's centre); a ladder up its inner side (-x)."""
+    slits; the faction band under its crisp top edge; a concrete taper in from it to the turret's seat at the middle (top),
+    as the ILMB's towers."""
+    rd = r - 0.3
+    yd = top - COLLAR - TAPER * (rd - SEAT)
+    rv = lambda y: r + 0.3 - 0.6 * y / yd
     put("regolith", 0.06, sector([(r + 0.2, 0), (r + 3.8, 0), (r, 2.4)], 0, TAU, 24))
-    put("cast", 0.12, cyl(0, (deck - 0.3) / 2, 0, r + 0.3, deck - 0.3, 24, rt=r - 0.3))
+    put("cast", 0.12, frustum(ngon(r + 0.3, 24, PI / 2), ngon(rd, 24, PI / 2), 0, yd))
+    tilt = -math.atan(0.6 / yd)
     for j in range(6):
         a = TAU * (j + 0.5) / 6
-        rr = r + 0.3 - 0.6 * 5.6 / (deck - 0.3)
+        rr = rv(5.6) * math.cos(PI / 24)
         with at(math.cos(a) * (rr + 0.02), math.sin(a) * (rr + 0.02), face_frame(a)):
-            put("tire", 0.0, box(0, 5.6, 0, 0.5, 1.3, 0.06, (-math.atan(0.6 / (deck - 0.3)), 0, 0)))
-            put("pane", 0.0, box(0, 5.6, 0.03, 0.3, 1.0, 0.04, (-math.atan(0.6 / (deck - 0.3)), 0, 0)))
-    put("concrete", 0.05, cyl(0, deck - 0.45, 0, r - 0.1, 0.4, 24))
-    put(liv, 0.0, ring_band(r - 0.1, deck - 0.55, deck - 0.35, 24))
-    put("dark", 0.04, cyl(0, deck - 0.15, 0, r - 0.2, 0.3, 24))
-    put("armour", 0.06, cyl(0, deck + ped / 2, 0, 1.6, ped, 10, rt=1.4))
-    pts = [(math.cos(TAU * i / 24) * (r - 0.4), deck, math.sin(TAU * i / 24) * (r - 0.4)) for i in range(25)]
-    rail("steel", pts, every=2.0)
-    xl = -(r + 0.3) - 0.35                                                               # the ladder, clear of the battered face
-    for sz in (-0.25, 0.25):
-        put("steel", 0.0, strut((xl, 0, sz), (xl, deck + 1.1, sz), 0.04, 4))
-        put("steel", 0.0, strut((xl, deck - 0.6, sz), (-(r - 0.3) - 0.02, deck - 0.6, sz), 0.03, 4))
-    for i in range(int((deck - 0.3) / 0.3)):
-        put("steel", 0.0, strut((xl, 0.3 + i * 0.3, -0.25), (xl, 0.3 + i * 0.3, 0.25), 0.025, 4))
+            put("tire", 0.0, box(0, 5.6, 0, 0.5, 1.3, 0.06, (tilt, 0, 0)))
+            put("pane", 0.0, box(0, 5.6, 0.03, 0.3, 1.0, 0.04, (tilt, 0, 0)))
+    band(ngon(rv(yd - 0.7), 24, PI / 2), ngon(rv(yd - 0.3), 24, PI / 2), yd - 0.7, yd - 0.3, liv)
+    seat(24, rd, yd, top, liv, slot="concrete")
 
 
 def gate_a(half, gw, liv):
@@ -474,9 +509,12 @@ def barracks_b(L, D, liv):
     for i in range(12):
         z0 = za + run * i / 12
         put("steel", 0.0, bx(L / 2 + 0.2, 0.3 + (yw - 0.3) * (i + 1) / 12 - 0.06, z0, L / 2 + 1.4, 0.3 + (yw - 0.3) * (i + 1) / 12, z0 + run / 12 + 0.05))
+    k = (yw - 0.3) / run                                     # the stringers: on a line just under the treads' middles,
+    y0 = 0.19 + k * run * 0.5 / 12                           # from the ground up to the walkway
+    zg, zt = za - y0 / k, za + (yw - 0.15 - y0) / k
     for sx in (L / 2 + 0.2, L / 2 + 1.4):
-        put("dark", 0.0, strut((sx, 0.0, za), (sx, yw, D / 2), 0.06, 4))
-    rail("steel", [(L / 2 + 1.45, 0.0, za), (L / 2 + 1.45, yw, D / 2)], every=2.5)
+        put("dark", 0.0, strut((sx, 0.0, zg), (sx, yw - 0.15, zt), 0.06, 4))
+    rail("steel", [(L / 2 + 1.45, 0.0, zg), (L / 2 + 1.45, yw - 0.04, zt)], every=2.5)
 
 
 def tower_b(th, liv):
@@ -529,21 +567,22 @@ def wall_b(x0, x1, liv, h=7.0, lamps=True):
             lamp_box(x0 + 7 + 14 * i, 3.6, 0.175, 0, "redlamp")
 
 
-def bastion_b(r, liv, deck=9.1, ped=2.0):
+def bastion_b(r, liv, top=11.1):
     """A cast concrete gun tower: an octagon battered from 1.1 r to 0.95 r, lit slits round it, the faction band under its
-    top, which tapers in straight to the gun's seat (1.9 m round) as the ILMB's towers do; the gun at deck + ped."""
+    crisp top edge, from which it tapers straight in to the turret's seat at the middle (top), as the ILMB's towers."""
+    rd = r * 0.95
+    yd = top - COLLAR - TAPER * (rd - SEAT)
+    rv = lambda y: r * 1.1 - r * 0.15 * (y - 1.0) / (yd - 1.0)
     put("concrete", 0.08, frustum(oct_(r * 1.25), oct_(r * 1.25), 0, 1.0))
-    put("armour", 0.14, frustum(oct_(r * 1.1), oct_(r * 0.95), 1.0, deck - 0.4))
-    a = lambda y: (r * 1.1 - r * 0.15 * (y - 1.0) / (deck - 1.4)) * math.cos(PI / 8)
+    put("armour", 0.14, frustum(oct_(r * 1.1), oct_(rd), 1.0, yd))
+    tilt = -math.atan(r * 0.15 * math.cos(PI / 8) / (yd - 1.0))
     for j in range(8):
         phi = j * PI / 4
-        with at(math.cos(phi) * (a(5.5) + 0.03), math.sin(phi) * (a(5.5) + 0.03), face_frame(phi)):
-            put("tire", 0.0, box(0, 5.5, 0, 0.5, 1.4, 0.06, (-math.atan(r * 0.15 * math.cos(PI / 8) / (deck - 1.4)), 0, 0)))
-            put("pane", 0.0, box(0, 5.5, 0.03, 0.3, 1.1, 0.04, (-math.atan(r * 0.15 * math.cos(PI / 8) / (deck - 1.4)), 0, 0)))
-    rv = lambda y: r * 1.1 - r * 0.15 * (y - 1.0) / (deck - 1.4)
-    band(oct_(rv(deck - 1.0)), oct_(rv(deck - 0.4)), deck - 1.0, deck - 0.4, liv)
-    put("armour", 0.1, frustum(oct_(r * 0.95), oct_(1.9), deck - 0.4, deck + ped - 0.2))
-    put("dark", 0.04, cyl(0, deck + ped - 0.1, 0, 1.95, 0.2, 12))
+        with at(math.cos(phi) * (rv(5.5) * math.cos(PI / 8) + 0.03), math.sin(phi) * (rv(5.5) * math.cos(PI / 8) + 0.03), face_frame(phi)):
+            put("tire", 0.0, box(0, 5.5, 0, 0.5, 1.4, 0.06, (tilt, 0, 0)))
+            put("pane", 0.0, box(0, 5.5, 0.03, 0.3, 1.1, 0.04, (tilt, 0, 0)))
+    band(oct_(rv(yd - 0.7)), oct_(rv(yd - 0.1)), yd - 0.7, yd - 0.1, liv)
+    seat(8, rd, yd, top, liv)
 
 
 def gate_b(half, gw, liv):

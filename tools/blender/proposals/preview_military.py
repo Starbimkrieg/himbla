@@ -1,5 +1,5 @@
 # Review renders for the military base proposals (docs/military-proposals): each draft of the kit (military_kit.py) as a
-# whole base in Vostok's colours, a post in Daedalus's, and its pieces lined up (military_base.py). The stage, materials and
+# whole base, a post and its pieces lined up (military_base.py), in its faction's colours: A Daedalus's, B Vostok's. The stage, materials and
 # ink are preview_kepler.py's. Writes <target>_<view>.jpg into docs/military-proposals.
 #
 #   MOONRUNNER_REPO=<repo> blender -b --factory-startup --python tools/blender/proposals/preview_military.py -- [target ...]
@@ -44,9 +44,9 @@ PIECES = {
 }
 S = "military_base.py"
 TARGETS = {}
-for d in ("a", "b"):
-    TARGETS[f"{d}_base"] = (S, {"MIL_DRAFT": d, "MIL_SIZE": "base", "MIL_LIV": "vostok", "MIL_SET": "base"}, BASE)
-    TARGETS[f"{d}_post"] = (S, {"MIL_DRAFT": d, "MIL_SIZE": "post", "MIL_LIV": "daedalus", "MIL_SET": "base"}, POST)
-    TARGETS[f"{d}_pieces"] = (S, {"MIL_DRAFT": d, "MIL_SIZE": "base", "MIL_LIV": "vostok", "MIL_SET": "pieces"}, PIECES)
+for d, liv in (("a", "daedalus"), ("b", "vostok")):                # (one draft per faction: Daedalus A, Vostok B)
+    TARGETS[f"{d}_base"] = (S, {"MIL_DRAFT": d, "MIL_SIZE": "base", "MIL_LIV": liv, "MIL_SET": "base"}, BASE)
+    TARGETS[f"{d}_post"] = (S, {"MIL_DRAFT": d, "MIL_SIZE": "post", "MIL_LIV": liv, "MIL_SET": "base"}, POST)
+    TARGETS[f"{d}_pieces"] = (S, {"MIL_DRAFT": d, "MIL_SIZE": "base", "MIL_LIV": liv, "MIL_SET": "pieces"}, PIECES)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 G["run"](TARGETS, [a for a in ARGS if a in TARGETS] or list(TARGETS))

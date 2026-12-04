@@ -114,7 +114,7 @@ def bastion(r):
     (bastion_a if A else bastion_b)(r, LIV)
     GUNS.append(wpt(0, 0))
     with at(0, 0, PI / 2, 11.1):                                    # the gun at the bastion's middle, on its seat
-        turret_standin()
+        turret(LIV)
     circle("bastion", *wpt(0, 0), r + (3.8 if A else 1.0), "wall")
 
 

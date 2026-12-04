@@ -79,7 +79,8 @@ These are procedural or effects, and Blender would only make them worse or slowe
 3. ~~**Kepler towns' kit**~~: done (November 2026): both dome remodels, hall A and the three layouts (docs/kepler-proposals).
    The code-built hab dome stays only for the old ILMB great dome (`?ilmbCore=old`); the cabin for the other places using it.
 4. **Military bases**: bunker, barracks, searchlight tower, defences (the defence turret is done: docs/turret-proposals).
-   Proposed (December 2026): two drafts of a kit, A "Redoubt" and B "Blockhouse" (docs/military-proposals).
+   Proposed (December 2026): two drafts of a kit, A "Redoubt" and B "Blockhouse" (docs/military-proposals). Picked: one
+   per faction, A for Daedalus, B for Vostok.
 5. **Pirate dens**: shanties, wreck hulls, lookout, heaps (it can share parts with the Scrap Shack and Junk Pile).
 6. **Meridian Exchange tower and halls**, then the **Helium-3 Exchange** (excavator, derrick, spheres).
 7. **The bosses and Kade's truck**: vehicles, where Blender shows most against code.
