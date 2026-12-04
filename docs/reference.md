@@ -619,7 +619,8 @@ tools/
                            domes, the pieces or hall A lined up), kepler_hall_b.py (the hall not picked), kepler_town.py (a
                            layout stood up in 3D), preview_kepler.py (renders them all; its run() is also the library
                            preview_military.py uses); the military bases' drafts (docs/military-proposals, on
-                           ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B),
+                           ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B; a base
+                           prints its layout check),
                            preview_military.py (renders them)
 ```
 
