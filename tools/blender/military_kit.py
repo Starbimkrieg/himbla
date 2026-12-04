@@ -1,0 +1,593 @@
+# The military base kit, two drafts (docs/military-proposals): the pieces Bastion Vostok-9, Vostok-4, Daedalus Citadel and
+# the Daedalus Forward Post are built from (all code-built today: settlements.js dressBase, quonset, radar, searchlight; the
+# walls and bastions world.js wallB and bastion). proposals/military_base.py stands a base up from them for the renders.
+#
+#   A, "Redoubt": dug in. A command bunker under a mound of regolith with a concrete portal and an armoured cupola; arched
+#      barracks half-buried in berms; walls, bastions and the gate built of regolith-filled steel bins; a lattice
+#      searchlight tower; bag nests, a bermed fuel revetment, an earth-covered magazine.
+#   B, "Blockhouse": stands up. A battered concrete command block with an overhanging glazed control cab; two-storey
+#      barracks of armoured modules with a walkway and stair; walls of precast T-wall panels with a catwalk behind; cast
+#      concrete gun towers tapering to the gun's seat (the ILMB's towers' top); a concrete searchlight tower; dragon's
+#      teeth, a bunded tank farm, a T-walled container magazine.
+#
+# exec() it with REPO and COLL set; it execs kepler_kit.py for the frame (at), put(), the shapes and the collider helpers.
+# three.js axes, metres. Each piece is built at the origin of the current frame, its front (door) toward +z; a wall run
+# along x with its outside toward +z; a bastion's outside toward +x (as world.js bastion). `liv` is the slot that takes the
+# faction's colour (one band per building), `liv + "_lit"` its glow. The drafts have no colliders or pivots; the radar and
+# the searchlight, which turn in the game, are separate pieces.
+
+import math, os
+
+exec(open(os.path.join(REPO, "tools", "blender", "kepler_kit.py"), encoding="utf-8").read(), globals())
+
+MIL_HEX = {
+    "armour": 0x4A4660, "slate": 0x6B6F78, "bag": 0xA49CB0, "hazard": 0xFFD23F, "tire": 0x1D1A29, "plate": 0x7A7690,
+    "vostok": 0xFF3B5C, "daedalus": 0xC77DFF,
+    "vostok_lit": 0xFF3B5C, "daedalus_lit": 0xC77DFF,
+}
+HEX.update(MIL_HEX)
+GLOW_SLOTS.update({"vostok_lit": 3.0, "daedalus_lit": 3.0})
+SLOT_COLORS.update({k: S(v) for k, v in MIL_HEX.items()})
+
+
+def oct_(r, a0=PI / 8):
+    """an octagon's corners [(x, z)] at vertex radius r, a flat face toward +z (and +x, -z, -x)"""
+    return ngon(r, 8, a0)
+
+
+def cham(h, c=0.3):
+    """a square of half side h with its corners cut by c * h, as [(x, z)]"""
+    k = h * (1 - c)
+    return [(h, -k), (h, k), (k, h), (-k, h), (-h, k), (-h, -k), (-k, -h), (k, -h)]
+
+
+def rect(x0, z0, x1, z1):
+    return [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+
+
+def half_tube(r_out, r_in, z0, z1, seg=18):
+    """an arch's shell: a half tube standing on y 0, its axis along z from z0 to z1"""
+    return xf(sector([(r_in, -z1), (r_out, -z1), (r_out, -z0), (r_in, -z0)], 0, PI, seg), (0, 0, 0), (-PI / 2, 0, 0))
+
+
+def half_disc(r, z, t, seg=18):
+    return xf(sector([(0.01, -t / 2), (r, -t / 2), (r, t / 2), (0.01, t / 2)], 0, PI, seg), (0, 0, z), (-PI / 2, 0, 0))
+
+
+def face_frame(phi):
+    """the yaw that turns a piece's +z onto the ground direction phi (x = cos phi, z = sin phi)"""
+    return PI / 2 - phi
+
+
+def lamp_box(x, y, z, yaw=0.0, slot="lamp"):
+    """a wall lamp: a dark housing on the face, the lit lens under it"""
+    with at(x, z, yaw, y):
+        put("dark", 0.02, bx(-0.35, -0.2, 0, 0.35, 0.2, 0.4))
+        put(slot, 0.0, bx(-0.28, -0.26, 0.05, 0.28, -0.2, 0.36))
+
+
+def stripes(x0, x1, y, z, h=0.4, n=7):
+    """hazard chevrons over a door: alternating yellow and dark, 1 cm proud of the face at z"""
+    w = (x1 - x0) / n
+    for i in range(n):
+        put("hazard" if i % 2 == 0 else "dark", 0.0, bx(x0 + i * w, y, z, x0 + (i + 1) * w, y + h, z + 0.02))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# shared by both drafts: the radar head and the searchlight (both turn in the game), a tank trap, the turret's stand-in
+
+def radar(w, liv):
+    """a search radar: pedestal, yoke, a curved lattice reflector w wide facing +z, a feed horn; its foot at y 0"""
+    put("dark", 0.03, cyl(0, 0.6, 0, 0.5, 1.2, 10, rt=0.38))
+    R, yc = w * 0.62, 1.7
+    put("light", 0.04, xf(sector([(R, -w / 2), (R + 0.06, -w / 2), (R + 0.06, w / 2), (R, w / 2)], -PI / 2 - 0.33, -PI / 2 + 0.33, 8), (0, yc, -w * 0.1 + R), (0, 0, PI / 2)))
+    for i in range(-2, 3):
+        put("steel", 0.0, bx(i * w / 5 - 0.04, yc - w * 0.2, -w * 0.1 - 0.12, i * w / 5 + 0.04, yc + w * 0.2, -w * 0.1 - 0.04))
+    put(liv, 0.02, bx(-w / 2, yc - 0.08, -w * 0.1 - 0.2, w / 2, yc + 0.08, -w * 0.1 - 0.06))
+    put("dark", 0.0, strut((0, 1.15, 0), (0, yc, -w * 0.1 - 0.12), 0.09, 5))
+    put("dark", 0.0, strut((0, yc, -w * 0.08), (0, yc, w * 0.35), 0.05, 4))
+    put("steel", 0.02, cyl(0, yc, w * 0.38, 0.14, 0.3, 8, rot=(PI / 2, 0, 0)))
+
+
+def searchlight():
+    """the searchlight: pedestal, fork, a drum housing tipped down 0.35 rad toward +z, its lens; foot at y 0 (the beam is the
+    game's effect)"""
+    put("dark", 0.03, cyl(0, 0.4, 0, 0.35, 0.8, 8, rt=0.28))
+    for sx in (-1, 1):
+        put("dark", 0.0, bx(sx * 0.62, 0.7, -0.1, sx * 0.72, 1.35, 0.1))
+    put("light", 0.04, cyl(0, 1.15, 0, 0.48, 1.3, 12, rt=0.6, rot=(PI / 2 + 0.35, 0, 0)))
+    put("lamp", 0.0, xf(cylinder(0.52, 0.52, 0.06, 12)[:2], (0, 1.15 - math.sin(0.35) * 0.66, math.cos(0.35) * 0.66), (PI / 2 + 0.35, 0, 0)))
+
+
+def hedgehog(yaw=0.0):
+    """a steel tank trap: three girders crossed, standing on their ends"""
+    with at(0, 0, yaw):
+        for rx, rz in ((0.62, 0), (-0.31, 0.54), (-0.31, -0.54)):
+            put("steel", 0.03, box(0, 0.95, 0, 0.3, 2.5, 0.3, (rx, 0, rz)))
+
+
+def turret_standin():
+    """the defence turret's place, for the renders only (the game's is turret.glb, Bastion): head height 3.1 above its foot"""
+    put("armour", 0.04, cyl(0, 1.0, 0, 1.1, 2.0, 8, rt=0.95))
+    put("slate", 0.04, bx(-1.2, 2.0, -1.3, 1.2, 3.4, 1.4))
+    for sx in (-0.35, 0.35):
+        put("dark", 0.02, cyl(sx, 2.8, 2.8, 0.12, 2.8, 6, rot=(PI / 2, 0, 0)))
+
+
+# =====================================================================================================================
+# DRAFT A, "Redoubt"
+
+def bunker_a(R, H, liv):
+    """The command bunker under a mound: an octagonal bank of regolith (R * 1.12 at the foot) over a concrete roof slab; a
+    concrete portal block driven into its front with the blast door; an armoured octagonal cupola with vision slits on the
+    slab, the radar on its cap; antenna masts and vents. R 21 / H 12.5 (a base), 13 / 9 (a post)."""
+    hm = H * 0.7
+    rv = lambda y: R * 1.12 - R * 0.46 * (y / hm)
+    ap = lambda y: rv(y) * math.cos(PI / 8)
+    put("regolith", 0.12, frustum(oct_(rv(0)), oct_(rv(hm)), 0, hm))
+    put("concrete", 0.06, frustum(oct_(rv(hm) + 0.4), oct_(rv(hm) + 0.2), hm - 0.1, hm + 0.5))
+    yr = hm + 0.5
+    # the portal: its top comes out of the bank's slope, its face 0.6 m proud of the foot
+    wp, hp = R * 0.55, hm * 0.72
+    zb, zf = ap(hp) - 2.5, ap(0) + 0.6
+    put("concrete", 0.1, bx(-wp / 2, 0, zb, wp / 2, hp, zf))
+    put("concrete", 0.05, bx(-wp / 2 - 0.3, hp, zb, wp / 2 + 0.3, hp + 0.5, zf + 0.4))       # its coping
+    put(liv, 0.03, bx(-wp / 2 - 0.32, hp - 0.6, zf, wp / 2 + 0.32, hp - 0.1, zf + 0.02))      # the faction band
+    dw, dh = min(5.2, wp * 0.5), min(4.2, hp * 0.62)
+    put("armour", 0.05, bx(-dw / 2 - 0.6, 0, zf - 0.6, dw / 2 + 0.6, dh + 0.6, zf + 0.15))  # the door's frame, set in
+    put("tire", 0.0, bx(-dw / 2, 0.05, zf - 0.6, dw / 2, dh, zf - 0.38))                    # the blast door, recessed
+    put("dark", 0.0, bx(-0.04, 0.05, zf - 0.38, 0.04, dh, zf - 0.36))
+    stripes(-dw / 2, dw / 2, dh + 0.05, zf + 0.15, 0.4)
+    for sx in (-1, 1):
+        lamp_box(sx * (dw / 2 + 1.3), dh - 0.2, zf, 0)
+    put("concrete", 0.03, bx(-wp / 2 - 2, 0, zf, wp / 2 + 2, 0.3, zf + 8))                  # the apron
+    # the cupola: an armoured drum on the slab, a slit in each face, a cap; the radar turns on the cap
+    rc = R * 0.26
+    lean = rc * 0.08
+    put("armour", 0.08, frustum(oct_(rc), oct_(rc - lean), yr, yr + 2.6))
+    for j in range(8):
+        phi = j * PI / 4
+        ys = yr + 1.7
+        a = (rc - lean * 1.7 / 2.6) * math.cos(PI / 8)
+        with at(math.cos(phi) * a, math.sin(phi) * a, face_frame(phi)):
+            put("tire", 0.0, box(0, ys, 0.0, rc * 0.5, 0.4, 0.06, (-math.atan(lean / 2.6), 0, 0)))
+            put("pane", 0.0, box(0, ys - 0.1, 0.03, rc * 0.42, 0.14, 0.04, (-math.atan(lean / 2.6), 0, 0)))
+    put("roof", 0.05, frustum(oct_(rc + 0.2), oct_(rc * 0.75), yr + 2.6, yr + 3.2))
+    # masts at the slab's back corners, two mushroom vents
+    for sx in (-1, 1):
+        x, z = sx * rv(hm) * 0.55, -rv(hm) * 0.55
+        put("dark", 0.02, cyl(x, yr + 3.5, z, 0.07, 7, 5, rt=0.04))
+        put("redlamp", 0.0, ball(x, yr + 7.1, z, 0.22, 8, 6))
+        vx, vz = sx * rv(hm) * 0.6, rv(hm) * 0.35
+        put("steel", 0.03, cyl(vx, yr + 0.7, vz, 0.35, 1.4, 8))
+        put("steel", 0.03, cyl(vx, yr + 1.5, vz, 0.7, 0.3, 8, rt=0.45))
+    return yr + 3.2                                                  # the radar's foot
+
+
+def barracks_a(r, L, liv):
+    """Arched barracks half-buried: a ribbed half tube (r, L) on a footing, banked with regolith to 0.6 r up its sides and
+    over its back; a steel end wall and an airlock vestibule at the front, its door framed in the faction's colour; a vent.
+    r 8 / L 30 (a base), 5.5 / 18 (a post)."""
+    put("concrete", 0.04, bx(-r - 0.5, 0, -L / 2 - 0.5, r + 0.5, 0.4, L / 2 + 0.5))
+    with at(0, 0, 0, 0.4):
+        put("panel", 0.1, half_tube(r, r - 0.25, -L / 2, L / 2, 20))
+        z = -L / 2 + 1.5
+        while z < L / 2 - 0.5:
+            put("steel", 0.015, xf(sector([(r - 0.02, -0.12), (r + 0.1, -0.12), (r + 0.1, 0.12), (r - 0.02, 0.12)], 0, PI, 20), (0, 0, z), (-PI / 2, 0, 0)))
+            z += 3.0
+        put("metal", 0.06, half_disc(r - 0.05, L / 2 - 0.1, 0.2, 20))
+        put("metal", 0.06, half_disc(r - 0.05, -L / 2 + 0.1, 0.2, 20))
+    # the bank: up the sides to 0.6 r, over the back, sloping down in front of the front few metres
+    yb = 0.4 + 0.6 * r
+    put("regolith", 0.1, frustum(rect(-r - 3.4, -L / 2 - 3.4, r + 3.4, L / 2 - 1.0), rect(-0.84 * r, -L / 2 - 0.5, 0.84 * r, L / 2 - 1.0 - 0.55 * r), 0, yb))
+    # the vestibule
+    w, h, zo = 3.6, 3.4, L / 2 + 2.8
+    put("slate", 0.06, bx(-w / 2, 0.4, L / 2 - 0.2, w / 2, 0.4 + h, zo))
+    put("roof", 0.04, bx(-w / 2 - 0.2, 0.4 + h, L / 2 - 0.2, w / 2 + 0.2, 0.7 + h, zo + 0.6))
+    put(liv, 0.03, bx(-1.35, 0.4, zo, 1.35, 3.25, zo + 0.12))
+    put("tire", 0.0, bx(-1.05, 0.45, zo + 0.12, 1.05, 2.95, zo + 0.16))
+    put("lamp", 0.0, bx(-0.9, 0.62 + h, zo + 0.25, 0.9, 0.7 + h, zo + 0.5))
+    put("concrete", 0.03, bx(-w / 2 - 0.4, 0, zo - 0.3, w / 2 + 0.4, 0.4, zo + 2.2))
+    for sx in (-1, 1):
+        put("window", 0.0, bx(sx * r * 0.42 - 0.5, 0.4 + r * 0.5, L / 2 + 0.005, sx * r * 0.42 + 0.5, 0.4 + r * 0.5 + 0.35, L / 2 + 0.02))
+    put("steel", 0.03, cyl(0, 0.4 + r + 0.5, -L / 2 + 3, 0.3, 1.6, 8))
+    put("steel", 0.03, cyl(0, 0.4 + r + 1.35, -L / 2 + 3, 0.6, 0.25, 8, rt=0.4))
+
+
+def bins(x0, x1, z0, z1, y0, tiers=1, size=2.0, slot="bag", stagger=False):
+    """regolith-filled steel bins filling x0..x1 by z0..z1 from y0, each about `size` square and 2.2 tall; a 4 cm joint
+    between them draws as a line"""
+    nx = max(1, round((x1 - x0) / size))
+    nz = max(1, round((z1 - z0) / size))
+    wx, wz = (x1 - x0) / nx, (z1 - z0) / nz
+    for t in range(tiers):
+        off = wx / 2 if stagger and t % 2 else 0.0
+        for i in range(nx + (1 if off else 0)):
+            a = max(x0, x0 + i * wx - off)
+            b = min(x1, x0 + (i + 1) * wx - off)
+            if b - a < 0.3:
+                continue
+            for k in range(nz):
+                put(slot, 0.03, bx(a + 0.02, y0 + t * 2.2, z0 + k * wz + 0.02, b - 0.02, y0 + (t + 1) * 2.2 - 0.04, z0 + (k + 1) * wz - 0.02))
+
+
+def wall_a(x0, x1, liv, lamps=True):
+    """A run of bin wall from x0 to x1 along x, its outside toward +z: two tiers two bins deep (z -2..2), a parapet tier on
+    the outer row (6.6 m), the walk on the inner row's top at 4.4 m; the faction band on the parapet's inner face; red
+    warning lamps on the outside; steps up to the walk every 24 m."""
+    bins(x0, x1, -2, 2, 0, 2, stagger=True)
+    bins(x0, x1, 0, 2, 4.4, 1, stagger=False)
+    put("dark", 0.0, bx(x0, 4.36, -2, x1, 4.42, -0.02))                                  # the walk's grating
+    put(liv, 0.0, bx(x0, 5.4, -0.025, x1, 5.8, -0.005))
+    for x in ([] if not lamps else [x0 + 7 + 14 * i for i in range(int((x1 - x0 - 4) // 14))]):
+        lamp_box(x, 3.6, 2.0, 0, "redlamp")
+    n = int((x1 - x0) // 24)
+    for i in range(n):                                                                   # steel steps up the inner face
+        xc = x0 + (x1 - x0) * (i + 0.5) / max(1, n)
+        for s in range(11):
+            put("steel", 0.02, bx(xc - 0.6, s * 0.4, -2.0 - (11 - s) * 0.28, xc + 0.6, s * 0.4 + 0.4, -2.0 - (10 - s) * 0.28))
+
+
+def bastion_a(r, liv, deck=9.1, ped=2.0):
+    """A gun bastion of bins: four tiers of bins in a ring (r outside) round a regolith core, a steel deck on top with the
+    faction band round its edge and a rail, the gun's steel pedestal in the middle (the gun at deck + ped, as world.js), a
+    ladder up its inner side (-x)."""
+    rc = r - 1.0
+    n = max(8, round(TAU * rc / 2.0))
+    wb = TAU * rc / n - 0.06
+    for t in range(4):
+        for i in range(n):
+            a = TAU * (i + (0.5 if t % 2 else 0)) / n
+            with at(math.cos(a) * rc, math.sin(a) * rc, face_frame(a)):
+                put("bag", 0.03, bx(-wb / 2, t * 2.2, -1.0, wb / 2, (t + 1) * 2.2 - 0.04, 1.0))
+    put("regolith", 0.0, cyl(0, 4.4, 0, rc - 0.9, 8.8, 16))
+    put("dark", 0.05, cyl(0, deck - 0.15, 0, r + 0.25, 0.3, 24))
+    put(liv, 0.0, cyl(0, deck - 0.15, 0, r + 0.255, 0.14, 24))
+    put("armour", 0.06, cyl(0, deck + ped / 2, 0, 1.6, ped, 10, rt=1.4))
+    pts = [(math.cos(TAU * i / 24) * (r + 0.05), deck, math.sin(TAU * i / 24) * (r + 0.05)) for i in range(25)]
+    rail("steel", pts, every=2.0)
+    for sz in (-0.25, 0.25):
+        put("steel", 0.0, strut((-r - 0.3, 0, sz), (-r - 0.3, deck + 1.1, sz), 0.04, 4))
+    for i in range(int((deck) / 0.3)):
+        put("steel", 0.0, strut((-r - 0.3, 0.3 + i * 0.3, -0.25), (-r - 0.3, 0.3 + i * 0.3, 0.25), 0.025, 4))
+
+
+def gate_a(half, gw, liv):
+    """The gate, filling the wall's gap from -half to half along x (outside +z): two bin towers (6 m square, four tiers)
+    either side of a gw opening, a steel gantry over it carrying the faction's band and two lamps, a boom barrier and a
+    guard hut inside; wall runs out to the gap's ends."""
+    for sx in (-1, 1):
+        xa = sx * gw / 2
+        bins(min(xa, xa + sx * 6), max(xa, xa + sx * 6), -3, 3, 0, 4, stagger=True)
+        put("dark", 0.04, bx(min(xa, xa + sx * 6) - 0.2, 8.8, -3.2, max(xa, xa + sx * 6) + 0.2, 9.1, 3.2))
+        wall_a(min(sx * (gw / 2 + 6), sx * half), max(sx * (gw / 2 + 6), sx * half), liv, lamps=False)
+        lamp_box(xa + sx * 3, 7.0, 3.0, 0, "lamp")
+    put("steel", 0.05, bx(-gw / 2, 7.4, -0.6, gw / 2, 8.4, 0.6))
+    put(liv, 0.0, bx(-gw / 2 + 0.5, 7.8, 0.6, gw / 2 - 0.5, 8.05, 0.612))
+    for sx in (-1, 1):
+        put("lamp", 0.0, bx(sx * gw / 4 - 0.8, 7.3, -0.3, sx * gw / 4 + 0.8, 7.4, 0.3))
+    # the boom, down across the inbound half, and the guard hut beside it
+    with at(gw / 2 - 1.2, -5):
+        put("concrete", 0.03, bx(-0.6, 0, -0.6, 0.6, 1.2, 0.6))
+        for i in range(8):
+            put("white" if i % 2 else liv, 0.0, bx(-0.9 - i * 0.75, 1.0, -0.1, -0.15 - i * 0.75, 1.2, 0.1))
+    with at(gw / 2 + 2.5, -8):
+        put("slate", 0.05, bx(-1.6, 0, -1.6, 1.6, 2.7, 1.6))
+        put("roof", 0.04, bx(-1.9, 2.7, -1.9, 1.9, 3.0, 1.9))
+        put("window", 0.0, bx(-1.605, 1.3, -1.2, -1.6, 2.1, 1.2))
+        put("window", 0.0, bx(-1.2, 1.3, 1.6, 1.2, 2.1, 1.605))
+
+
+def nest_a(r, a0, a1, rows=3):
+    """a nest of regolith bags in an arc at radius r from angle a0 to a1 (x = cos, z = sin), rows high, in a running bond"""
+    n = max(2, round((a1 - a0) * r / 0.9))
+    for k in range(rows):
+        for i in range(n + (k % 2)):
+            a = a0 + (a1 - a0) * (i + (0 if k % 2 else 0.5)) / n
+            if a > a1 + 1e-6:
+                continue
+            with at(math.cos(a) * r, math.sin(a) * r, face_frame(a)):
+                put("bag", 0.02, box(0, 0.17 + k * 0.33, 0, (a1 - a0) * r / n - 0.06, 0.3, 0.55))
+
+
+def fuel_a(liv):
+    """two horizontal tanks on saddles in a U of regolith bank open to +z, a pump box and its line"""
+    for sx in (-1, 1):
+        x = sx * 2.4
+        put("light", 0.06, cyl(x, 2.2, 0, 1.6, 8, 14, rot=(PI / 2, 0, 0)))
+        for sz in (-1, 1):
+            put("light", 0.04, ball(x, 2.2, sz * 4, 1.6, 14, 8, (1, 1, 0.3)))
+            put("concrete", 0.03, bx(x - 1.2, 0, sz * 2.6 - 0.4, x + 1.2, 1.0, sz * 2.6 + 0.4))
+        put(liv, 0.0, cyl(x, 2.2, 0, 1.612, 0.6, 14, rot=(PI / 2, 0, 0)))
+    put("regolith", 0.08, frustum(rect(-7.5, -8.5, 7.5, -5.0), rect(-6.0, -7.0, 6.0, -5.6), 0, 3.2))
+    for sx in (-1, 1):
+        put("regolith", 0.08, frustum(rect(sx * 5.4 if sx > 0 else -8.8, -5.0, 8.8 if sx > 0 else -5.4, 5.6), rect(sx * 5.6 if sx > 0 else -7.0, -5.6, 7.0 if sx > 0 else -5.6, 4.0), 0, 3.2))
+    put("slate", 0.04, bx(-1.0, 0, 5.2, 1.0, 1.6, 6.4))
+    for sx in (-1, 1):
+        put("steel", 0.0, path_tube([(sx * 2.4, 0.9, 4.0), (sx * 2.4, 0.5, 4.6), (sx * 0.6, 0.5, 5.2)], 0.12, 6))
+
+
+def magazine_a(liv, n=4):
+    """an earth-covered magazine: a small arch (r 3, 8 long) banked over, a steel door, hazard band; the ammo in standard
+    cargo containers in front (drawn here as stand-in boxes: the game's are the gantry kit's container)"""
+    with at(0, 0, 0, 0.3):
+        put("panel", 0.06, half_tube(3.0, 2.8, -4, 4, 14))
+        put("metal", 0.05, half_disc(2.95, 3.95, 0.2, 14))
+    put("concrete", 0.03, bx(-3.4, 0, -4.4, 3.4, 0.3, 4.4))
+    put("regolith", 0.08, frustum(rect(-6.2, -7.0, 6.2, 3.6), rect(-1.4, -4.6, 1.4, 1.4), 0, 3.6))
+    put("tire", 0.0, bx(-1.2, 0.3, 4.05, 1.2, 2.6, 4.1))
+    stripes(-1.2, 1.2, 2.65, 4.05, 0.3, 5)
+    put(liv, 0.03, bx(-1.6, 0.3, 4.05, -1.25, 2.6, 4.15))
+    put(liv, 0.03, bx(1.25, 0.3, 4.05, 1.6, 2.6, 4.15))
+    for i in range(n):
+        with at(-3.4 + (i % 2) * 6.8, 8.5 + (i // 2) * 2.8, PI / 2):
+            put("slate", 0.04, bx(-3.0, 0, -1.2, 3.0, 2.5, 1.2))
+            put(liv, 0.0, bx(-3.0, 1.9, 1.2, 3.0, 2.2, 1.22))
+
+
+def tower_a(th, liv):
+    """The searchlight tower: a square steel lattice (4.2 m at the foot, 2.2 at the top) on concrete piers, braced in X
+    each bay; a deck with a rail, a cabin with a lit window band and the faction's colour on its roof edge; a ladder up
+    the -z face through a hatch. The searchlight stands on the cabin roof at th + 3.0."""
+    w0, w1 = 2.1, 1.1
+    n = max(4, round(th / 5))
+    leg = lambda sx, sz, y: (sx * (w0 + (w1 - w0) * y / th), y, sz * (w0 + (w1 - w0) * y / th))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            put("concrete", 0.03, bx(sx * w0 - 0.6, 0, sz * w0 - 0.6, sx * w0 + 0.6, 0.6, sz * w0 + 0.6))
+            put("steel", 0.03, strut(leg(sx, sz, 0.6), leg(sx, sz, th), 0.18, 4))
+    for i in range(n):
+        y0, y1 = 0.6 + (th - 0.6) * i / n, 0.6 + (th - 0.6) * (i + 1) / n
+        for a, b in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            put("panel", 0.0, strut(leg(*a, y1), leg(*b, y1), 0.1, 4))
+            put("panel", 0.0, strut(leg(*a, y0), leg(*b, y1), 0.07, 4))
+            put("panel", 0.0, strut(leg(*b, y0), leg(*a, y1), 0.07, 4))
+    put("dark", 0.05, bx(-2.6, th, -2.6, 2.6, th + 0.35, 2.6))
+    rail("steel", [(-2.5, th + 0.35, -2.5), (2.5, th + 0.35, -2.5), (2.5, th + 0.35, 2.5), (-2.5, th + 0.35, 2.5), (-2.5, th + 0.35, -1.2)], every=1.7)
+    put("panel", 0.06, bx(-1.8, th + 0.35, -1.6, 1.8, th + 2.75, 1.8))
+    put("window", 0.0, bx(-1.806, th + 1.45, -1.606, 1.806, th + 2.15, 1.806))
+    put("roof", 0.04, bx(-2.1, th + 2.75, -1.9, 2.1, th + 3.0, 2.1))
+    put(liv, 0.0, bx(-2.106, th + 2.78, -1.906, 2.106, th + 2.97, 2.106))
+    put("tire", 0.0, bx(-0.5, th + 0.36, 1.8, 0.5, th + 2.2, 1.82))
+    for sx in (-0.25, 0.25):
+        put("steel", 0.0, strut((sx, 0.6, -w0 - 0.45), (sx, th + 1.45, -w1 - 0.45), 0.035, 4))
+    for i in range(int((th - 0.6) / 0.35)):
+        y = 0.9 + i * 0.35
+        z = -(w0 + (w1 - w0) * (y - 0.6) / (th + 0.85)) - 0.45
+        put("steel", 0.0, strut((-0.25, y, z), (0.25, y, z), 0.022, 4))
+    return th + 3.0
+
+
+# =====================================================================================================================
+# DRAFT B, "Blockhouse"
+
+def bunker_b(R, H, liv):
+    """The command block: a battered concrete block on a chamfered square (0.86 R at the foot, 0.72 R at the roof), the
+    faction band under its roof slab, slits in each face; a glazed control cab overhanging its base (an octagon widening
+    upward, raked glass, mullions) on the slab, the radar on the cab's roof; a porch of two fins and a canopy over the
+    blast door; masts. R 21 / H 12.5 (a base), 13 / 9 (a post)."""
+    hb = H * 0.75
+    s = lambda y: R * 0.86 - R * 0.14 * (y - 0.8) / (hb - 0.8)
+    k = (R * 0.14) / (hb - 0.8)
+    put("concrete", 0.06, frustum(cham(R * 0.95), cham(R * 0.95), 0, 0.8))
+    put("armour", 0.16, frustum(cham(s(0.8)), cham(s(hb)), 0.8, hb))
+    y1, y2 = hb - 1.1, hb - 0.4
+    put(liv, 0.03, frustum(cham(s(y1) + 0.015), cham(s(y2) + 0.015), y1, y2))
+    put("concrete", 0.07, frustum(cham(s(hb) + 0.5), cham(s(hb) + 0.5), hb, hb + 0.6))
+    # slits, three to a face on the sides and back
+    for phi in (0, PI, -PI / 2):
+        for i in (-1, 0, 1):
+            ys = hb * 0.6
+            with at(math.cos(phi) * (s(ys) + 0.03), math.sin(phi) * (s(ys) + 0.03), face_frame(phi)):
+                put("tire", 0.0, box(i * R * 0.38, ys, 0, R * 0.22, 0.5, 0.06, (-math.atan(k), 0, 0)))
+                put("pane", 0.0, box(i * R * 0.38, ys - 0.12, 0.03, R * 0.18, 0.14, 0.04, (-math.atan(k), 0, 0)))
+    # the cab
+    y0 = hb + 0.6
+    rc = R * 0.34
+    put("panel", 0.08, frustum(oct_(rc), oct_(rc * 1.06), y0, y0 + 1.1))
+    put("pane", 0.0, frustum(oct_(rc * 1.06), oct_(rc * 1.2), y0 + 1.1, y0 + 2.8))
+    for p, q in zip(oct_(rc * 1.06), oct_(rc * 1.2)):
+        put("dark", 0.0, strut((p[0], y0 + 1.1, p[1]), (q[0], y0 + 2.8, q[1]), 0.07, 4))
+    put("roof", 0.07, frustum(oct_(rc * 1.24), oct_(rc * 1.24), y0 + 2.8, y0 + 3.4))
+    put("dark", 0.03, frustum(oct_(rc * 0.7), oct_(rc * 0.62), y0 + 3.4, y0 + 3.9))
+    for sx in (-1, 1):
+        x, z = sx * s(hb) * 0.7, -s(hb) * 0.7
+        put("dark", 0.02, cyl(x, y0 + 3.5, z, 0.07, 7, 5, rt=0.04))
+        put("redlamp", 0.0, ball(x, y0 + 7.1, z, 0.22, 8, 6))
+    # the porch: two fins and a canopy out from the +z face, the door in a block between them
+    zf = s(0.8)
+    pw = min(4.8, R * 0.3)
+    for sx in (-1, 1):
+        put("concrete", 0.06, bx(sx * (pw / 2 + 0.2), 0.8, zf - 2.0, sx * (pw / 2 + 1.0), 6.2, zf + 3.2))
+    put("concrete", 0.06, bx(-pw / 2 - 1.3, 6.2, zf - 1.5, pw / 2 + 1.3, 6.8, zf + 3.6))
+    put("armour", 0.05, bx(-pw / 2 - 0.2, 0.8, zf - 2.0, pw / 2 + 0.2, 6.2, zf + 0.4))
+    put("tire", 0.0, bx(-pw / 2 + 0.5, 0.85, zf + 0.4, pw / 2 - 0.5, 4.8, zf + 0.42))
+    stripes(-pw / 2 + 0.5, pw / 2 - 0.5, 4.9, zf + 0.4, 0.4)
+    put("lamp", 0.0, bx(-pw / 2, 6.1, zf + 1.0, pw / 2, 6.2, zf + 2.6))
+    put("concrete", 0.03, bx(-pw / 2 - 2.5, 0, zf, pw / 2 + 2.5, 0.8, zf + 7))
+    return y0 + 3.9
+
+
+def barracks_b(L, D, liv):
+    """Two-storey barracks of armoured modules (6 m along x, 3.2 tall, D deep), L long; a door and a window to each module
+    below, two windows above; a steel walkway along the front at the upper floor on posts, its rail, a stair up the +x end;
+    a roof slab whose edge is the faction band. L 30 / D 8 (a base), 18 / 6.5 (a post)."""
+    n = round(L / 6)
+    w = L / n
+    put("concrete", 0.04, bx(-L / 2 - 0.4, 0, -D / 2 - 0.4, L / 2 + 0.4, 0.3, D / 2 + 0.4))
+    for f in range(2):
+        y = 0.3 + f * 3.2
+        for i in range(n):
+            x = -L / 2 + i * w
+            put("slate", 0.06, bx(x + 0.05, y, -D / 2, x + w - 0.05, y + 3.15, D / 2))
+            if f == 0:
+                put("tire", 0.0, bx(x + 0.8, y + 0.05, D / 2, x + 2.0, y + 2.3, D / 2 + 0.02))
+                put("window", 0.0, bx(x + 3.0, y + 1.2, D / 2, x + w - 0.9, y + 2.1, D / 2 + 0.02))
+                put("lamp", 0.0, bx(x + 0.9, y + 2.5, D / 2, x + 1.9, y + 2.6, D / 2 + 0.12))
+            else:
+                put("tire", 0.0, bx(x + 0.8, y + 0.05, D / 2, x + 2.0, y + 2.3, D / 2 + 0.02))
+                put("window", 0.0, bx(x + 3.0, y + 1.2, D / 2, x + w - 0.9, y + 2.1, D / 2 + 0.02))
+    yt = 0.3 + 6.4
+    put("roof", 0.06, bx(-L / 2 - 0.3, yt, -D / 2 - 0.3, L / 2 + 0.3, yt + 0.4, D / 2 + 0.3))
+    put(liv, 0.0, bx(-L / 2 - 0.31, yt + 0.06, -D / 2 - 0.31, L / 2 + 0.31, yt + 0.34, D / 2 + 0.31))
+    # the walkway and its posts
+    yw = 0.3 + 3.2
+    put("dark", 0.04, bx(-L / 2, yw - 0.15, D / 2, L / 2 + 1.5, yw, D / 2 + 1.5))
+    x = -L / 2 + 0.2
+    while x < L / 2 + 1.5:
+        put("steel", 0.0, strut((x, 0.3, D / 2 + 1.35), (x, yw - 0.15, D / 2 + 1.35), 0.08, 4))
+        x += 6.0
+    rail("steel", [(-L / 2, yw, D / 2 + 1.42), (L / 2 + 1.42, yw, D / 2 + 1.42), (L / 2 + 1.42, yw, D / 2 + 0.1)], every=1.6)
+    # the stair, up the +x end from the back toward the walkway
+    run = 4.8
+    za = D / 2 - run
+    for i in range(12):
+        z0 = za + run * i / 12
+        put("steel", 0.0, bx(L / 2 + 0.2, 0.3 + (yw - 0.3) * (i + 1) / 12 - 0.06, z0, L / 2 + 1.4, 0.3 + (yw - 0.3) * (i + 1) / 12, z0 + run / 12 + 0.05))
+    for sx in (L / 2 + 0.2, L / 2 + 1.4):
+        put("dark", 0.0, strut((sx, 0.3, za), (sx, yw, D / 2), 0.06, 4))
+    rail("steel", [(L / 2 + 1.45, 0.3, za), (L / 2 + 1.45, yw, D / 2)], every=2.5)
+
+
+def tower_b(th, liv):
+    """The searchlight tower: a round concrete shaft (r 1.5 at the foot, 1.2 at the top) on a plinth, a door at its foot,
+    lit slits up the stair; an octagonal cab widening upward with a glazed band, the faction band round its roof; the
+    searchlight on the roof at th + 3.2."""
+    put("concrete", 0.05, cyl(0, 0.3, 0, 2.4, 0.6, 10))
+    put("concrete", 0.1, cyl(0, (th + 0.6) / 2, 0, 1.5, th - 0.6, 14, rt=1.2))
+    put("tire", 0.0, bx(-0.6, 0.6, 1.47, 0.6, 2.8, 1.52))
+    for i in range(int(th / 5)):
+        y = 4 + i * 5
+        rr = 1.5 - 0.3 * (y - 0.6) / (th - 0.6)
+        a = i * 0.9
+        with at(math.sin(a) * rr, math.cos(a) * rr, a):
+            put("window", 0.0, bx(-0.12, y, -0.03, 0.12, y + 0.9, 0.02))
+    put("panel", 0.06, frustum(oct_(1.7), oct_(2.0), th, th + 0.9))
+    put("pane", 0.0, frustum(oct_(2.0), oct_(2.4), th + 0.9, th + 2.4))
+    for p, q in zip(oct_(2.0), oct_(2.4)):
+        put("dark", 0.0, strut((p[0], th + 0.9, p[1]), (q[0], th + 2.4, q[1]), 0.05, 4))
+    put("roof", 0.05, frustum(oct_(2.5), oct_(2.5), th + 2.4, th + 2.9))
+    put(liv, 0.0, frustum(oct_(2.506), oct_(2.506), th + 2.5, th + 2.8))
+    put("dark", 0.03, cyl(0, th + 3.05, 0, 1.0, 0.3, 10))
+    return th + 3.2
+
+
+def twall(h=7.0):
+    """a precast T-wall panel 1.48 wide: a stem 0.35 thick to h, on a base 0.9 tall and 2.4 deep"""
+    put("slate", 0.05, bx(-0.74, 0, -1.2, 0.74, 0.9, 1.2))
+    put("slate", 0.05, bx(-0.74, 0.9, -0.175, 0.74, h, 0.175))
+
+
+def wall_b(x0, x1, liv, h=7.0, lamps=True):
+    """A run of T-wall from x0 to x1 (outside +z): panels every 1.5 m; the faction band across them on the inside at 4.4 m;
+    a steel catwalk behind at 5.6 m on trestles every 6 m (its rail on the open side); red lamps outside."""
+    n = max(1, round((x1 - x0) / 1.5))
+    for i in range(n):
+        with at(x0 + (x1 - x0) * (i + 0.5) / n, 0):
+            twall(h)
+    put(liv, 0.0, bx(x0 + 0.1, 4.2, -0.19, x1 - 0.1, 4.7, -0.175))
+    yc = h - 1.4
+    put("dark", 0.03, bx(x0 + 0.3, yc - 0.12, -1.6, x1 - 0.3, yc, -0.2))
+    x = x0 + 1.0
+    while x < x1 - 0.5:
+        put("steel", 0.0, strut((x, 0.9, -1.45), (x, yc - 0.12, -1.45), 0.07, 4))
+        put("steel", 0.0, strut((x, yc - 0.12, -1.45), (x, yc - 0.12, -0.2), 0.05, 4))
+        x += 6.0
+    rail("steel", [(x0 + 0.3, yc, -1.55), (x1 - 0.3, yc, -1.55)], every=2.0)
+    if lamps:
+        for i in range(int((x1 - x0 - 4) // 14)):
+            lamp_box(x0 + 7 + 14 * i, 3.6, 0.175, 0, "redlamp")
+
+
+def bastion_b(r, liv, deck=9.1, ped=2.0):
+    """A cast concrete gun tower: an octagon battered from 1.1 r to 0.95 r, lit slits round it, the faction band under its
+    top, which tapers in straight to the gun's seat (1.9 m round) as the ILMB's towers do; the gun at deck + ped."""
+    put("concrete", 0.08, frustum(oct_(r * 1.25), oct_(r * 1.25), 0, 1.0))
+    put("armour", 0.14, frustum(oct_(r * 1.1), oct_(r * 0.95), 1.0, deck - 0.4))
+    a = lambda y: (r * 1.1 - r * 0.15 * (y - 1.0) / (deck - 1.4)) * math.cos(PI / 8)
+    for j in range(8):
+        phi = j * PI / 4
+        with at(math.cos(phi) * (a(5.5) + 0.03), math.sin(phi) * (a(5.5) + 0.03), face_frame(phi)):
+            put("tire", 0.0, box(0, 5.5, 0, 0.5, 1.4, 0.06, (-math.atan(r * 0.15 * math.cos(PI / 8) / (deck - 1.4)), 0, 0)))
+            put("pane", 0.0, box(0, 5.5, 0.03, 0.3, 1.1, 0.04, (-math.atan(r * 0.15 * math.cos(PI / 8) / (deck - 1.4)), 0, 0)))
+    put(liv, 0.03, frustum(oct_(r * 0.955), oct_(r * 0.955), deck - 1.0, deck - 0.4))
+    put("armour", 0.1, frustum(oct_(r * 0.95), oct_(1.9), deck - 0.4, deck + ped - 0.2))
+    put("dark", 0.04, cyl(0, deck + ped - 0.1, 0, 1.95, 0.2, 12))
+
+
+def gate_b(half, gw, liv):
+    """The gate: two square concrete towers (6 m, 10 tall, battered) either side of a gw opening, the faction band round
+    their tops; a sliding steel gate parked open behind the -x wall run; a guard booth under a canopy on the inbound lane;
+    T-wall runs out to the gap's ends."""
+    for sx in (-1, 1):
+        xc = sx * (gw / 2 + 3)
+        with at(xc, 0):
+            put("armour", 0.12, frustum(rect(-3, -3, 3, 3), rect(-2.6, -2.6, 2.6, 2.6), 0, 10))
+            put(liv, 0.03, frustum(rect(-2.68, -2.68, 2.68, 2.68), rect(-2.64, -2.64, 2.64, 2.64), 8.6, 9.2))
+            put("concrete", 0.06, bx(-2.9, 10, -2.9, 2.9, 10.6, 2.9))
+            put("pane", 0.0, bx(-0.6, 6.0, 2.71, 0.6, 7.4, 2.75))
+            lamp_box(-sx * 2.0, 8.0, 2.75, 0, "lamp")
+        wall_b(min(sx * (gw / 2 + 6), sx * half), max(sx * (gw / 2 + 6), sx * half), liv, lamps=False)
+    # the gate leaf, slid open behind the -x run, on its track
+    put("dark", 0.0, bx(-gw / 2 - 12, 0, -2.6, gw / 2, 0.08, -2.2))
+    with at(-gw / 2 - 6.5, -2.4):
+        put("steel", 0.05, bx(-6.4, 0.2, -0.15, 6.4, 5.2, 0.15))
+        for i in range(5):
+            put("panel", 0.0, bx(-6.4 + i * 3.2, 0.2, -0.17, -6.4 + i * 3.2 + 0.25, 5.2, 0.17))
+        stripes(-6.4, 6.4, 5.2, 0.15, 0.3, 16)
+    # the booth and its canopy
+    with at(gw / 4, -9):
+        put("concrete", 0.03, bx(-2.0, 0, -5, 2.0, 0.3, 5))
+        put("slate", 0.05, bx(-1.3, 0.3, -1.3, 1.3, 2.9, 1.3))
+        put("pane", 0.0, bx(-1.31, 1.4, -1.0, 1.31, 2.4, 1.0))
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                put("steel", 0.0, strut((sx * 1.8, 0.3, sz * 4.6), (sx * 1.8, 4.6, sz * 4.6), 0.1, 6))
+        put("roof", 0.05, bx(-2.4, 4.6, -5.2, 2.4, 5.0, 5.2))
+        put(liv, 0.0, bx(-2.41, 4.65, -5.21, 2.41, 4.95, 5.21))
+        put("lamp", 0.0, bx(-1.6, 4.5, -4.6, 1.6, 4.6, 4.6))
+
+
+def teeth_b(n=5, rows=2):
+    """dragon's teeth: concrete frusta 1.4 m at the foot, 1.3 tall, in staggered rows along x"""
+    for k in range(rows):
+        for i in range(n):
+            x = (i - (n - 1) / 2) * 2.4 + (1.2 if k % 2 else 0)
+            put("concrete", 0.04, frustum(rect(x - 0.7, k * 2.4 - 0.7, x + 0.7, k * 2.4 + 0.7), rect(x - 0.22, k * 2.4 - 0.22, x + 0.22, k * 2.4 + 0.22), 0, 1.3))
+
+
+def jersey(L=6.0):
+    """a run of jersey barriers along x, each 3 m"""
+    prof = [(-0.3, 0), (0.3, 0), (0.3, 0.1), (0.1, 0.35), (0.1, 0.8), (-0.1, 0.8), (-0.1, 0.35), (-0.3, 0.1)]
+    n = max(1, round(L / 3))
+    for i in range(n):
+        put("concrete", 0.03, xf(extrude(prof, L / n - 0.06, "x"), ((i + 0.5) * L / n - L / 2, 0, 0)))
+
+
+def fuel_b(liv):
+    """two upright tanks with domed tops on a concrete bund (a low wall round them), a stair and rail over the bund"""
+    put("concrete", 0.04, bx(-7, 0, -4.2, 7, 0.2, 4.2))
+    for x0, z0, x1, z1 in ((-7, -4.2, 7, -3.8), (-7, 3.8, 7, 4.2), (-7, -3.8, -6.6, 3.8), (6.6, -3.8, 7, 3.8)):
+        put("concrete", 0.04, bx(x0, 0.2, z0, x1, 1.1, z1))
+    for sx in (-1, 1):
+        x = sx * 3.2
+        put("light", 0.08, cyl(x, 3.2, 0, 2.6, 6.0, 16))
+        put("light", 0.06, ball(x, 6.2, 0, 2.6, 16, 6, (1, 0.3, 1)))
+        put(liv, 0.0, cyl(x, 4.6, 0, 2.612, 0.6, 16))
+        put("steel", 0.0, path_tube([(x, 0.6, 2.6), (x, 0.6, 3.4), (x * 0.3, 0.6, 3.4)], 0.12, 6))
+    put("slate", 0.04, bx(-1.0, 0.2, 2.6, 1.0, 1.8, 3.6))
+
+
+def magazine_b(liv, n=4):
+    """a container magazine: n standard cargo containers (stand-ins here) in a U of T-walls open to +z"""
+    for i in range(6):
+        with at(-4.5 + i * 1.5, -5.6):
+            twall(4.0)
+    for sx in (-1, 1):
+        for i in range(6):
+            with at(sx * 5.4, -4.5 + i * 1.5, PI / 2):
+                twall(4.0)
+    for i in range(n):
+        with at(-1.6 + (i % 2) * 3.2, -1.0, 0, (i // 2) * 2.6):
+            put("slate", 0.04, bx(-1.2, 0, -3.0, 1.2, 2.5, 3.0))
+            put(liv, 0.0, bx(-1.2, 1.9, 3.0, 1.2, 2.2, 3.02))

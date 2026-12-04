@@ -600,6 +600,8 @@ tools/
                               pieces kepler_kit.py's (on wing_kit.py)
     kepler_kit.py          the Kepler town kit's palette and pieces: dome A "the Shield", dome B "the Geode", Earthrise
                               Hall and its Earth dial, the station pieces (also the proposals' kit)
+    military_kit.py        the military bases' kit in two drafts (docs/military-proposals): A "Redoubt", B "Blockhouse";
+                              on kepler_kit.py's frame and helpers
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
@@ -615,7 +617,10 @@ tools/
                            (warrig_b.py, the War-Rig's runner-up; preview_warrig.py renders both to docs/warrig-proposals);
                            the Kepler town kit's drafts (docs/kepler-proposals, on ../kepler_kit.py): kepler_domes.py (the
                            domes, the pieces or hall A lined up), kepler_hall_b.py (the hall not picked), kepler_town.py (a
-                           layout stood up in 3D), preview_kepler.py (renders them all)
+                           layout stood up in 3D), preview_kepler.py (renders them all; its run() is also the library
+                           preview_military.py uses); the military bases' drafts (docs/military-proposals, on
+                           ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B),
+                           preview_military.py (renders them)
 ```
 
 **Blender models:** each builder runs in Blender's Scripting tab or headless (`tools/setup-blender.sh` installs

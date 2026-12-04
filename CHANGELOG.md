@@ -5,6 +5,13 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The military bases: two proposals** (docs/military-proposals; nothing in the game yet). A Blender kit in two drafts for
+  the four bases, each rendered as a base in Vostok's colours, a post in Daedalus's and piece by piece: A, "Redoubt" (a
+  command bunker under a regolith mound, banked arch barracks, walls and bastions of regolith-filled bins) and B,
+  "Blockhouse" (a concrete command block with a glazed control cab, two-storey module barracks, T-wall panels with a
+  catwalk, cast gun towers). Both keep today's plan and gun heights and add a gate to the wall's gap. The kit is
+  `tools/blender/military_kit.py`, the bases `tools/blender/proposals/military_base.py` and the renders
+  `preview_military.py`; `preview_kepler.py` now also serves as its library (`run()`).
 - **The Kepler towns, rebuilt in Blender** (docs/kepler-proposals: both hab domes, hall A and the three layouts picked).
   The new kit is `tools/blender/build_kepler.py` -> `kepler.glb` (57,340 triangles, 859 KB compressed), its pieces in
   `tools/blender/kepler_kit.py` (moved out of `proposals/`), every one with its own colliders. The towns are laid out from

@@ -208,11 +208,16 @@ def shoot(sc, name, view, spec):
     print("rendered", sc.render.filepath, flush=True)
 
 
-for name in NAMES:
-    script, env, views = TARGETS[name]
+def run(targets, names):
+    """build each target's script in a fresh scene and render its views (preview_military.py runs this with its own)"""
+    for name in names:
+        _run_one(name, *targets[name])
+
+
+def _run_one(name, script, env, views):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.environ.update(env)
-    g = {"__file__": P(script), "__name__": "__kepler__"}
+    g = {"__file__": P(script), "__name__": "__preview__"}
     exec(open(P(script), encoding="utf-8").read(), g)
     sc, noink = stage()
     for o in g["OBJS"]:                                    # paint lying on the ground, glass and glow take no ink
@@ -225,3 +230,7 @@ for name in NAMES:
         if ONLY and view not in ONLY:
             continue
         shoot(sc, name, view, spec)
+
+
+if not globals().get("PREVIEW_LIB"):
+    run(TARGETS, NAMES)
