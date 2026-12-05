@@ -1,7 +1,6 @@
 # The Meridian Exchange for Blender (4.2+ / 5.x), exported to src/assets/meridian.glb: the hub layout (docs/meridian-
-# proposals/hub.md; meridian_plan.py hub) and its centrepiece in both drafts (meridian_kit.py centre_a "Rotunda",
-# centre_b "Halo"). PROPOSAL: the game builds it only with ?meridian=a or ?meridian=b (src/world.js buildTrade); without
-# it the Exchange is today's code-built one.
+# proposals/hub.md; meridian_plan.py hub) and its centrepiece, the Halo (meridian_kit.py centre_b). The game builds the
+# Exchange from it (src/world.js buildTrade, src/settlements.js buildMeridianHub).
 #
 # headless:   blender -b --python tools/blender/build_meridian.py   (or MOONRUNNER_REPO=<repo> python3 ...; MOONRUNNER_EXPORT=0
 #             builds without writing)
@@ -11,12 +10,12 @@
 # (src/models.js meridianModel; src/settlements.js buildMeridianHub lays them):
 #   meridian_site        everything round the centrepiece that isn't the game's own: the plaza, kiosks, shops, bazaar, quote
 #                        boards, the yard's slab and rails, the motor pool's fence and gate
-#   meridian_centre_a    the centrepiece, draft A "Rotunda"
-#   meridian_centre_b    the centrepiece, draft B "Halo"
+#   meridian_centre      the centrepiece, the Halo
 # Pivots (role; extras; `yaw` the turn of the piece's +z where it matters):
 #   col        colliders (wing_kit col(): box, cyl, hcyl)
-#   spin       a part the game turns about y (its meshes under it): the globe
+#   spin       a part the game turns about y (its meshes under it): the roof's radar
 #   ticker     the live ticker, a canvas drum (`r`, `h`, `speed`), at its foot; blinker  a red lamp (`r`)
+#   dish       the game's dish head (`rim`, `az`, `el`), on the roof's plinth
 #   sign       a name in canvas (`text`, `w`, `h`, `back`, `yaw`), at the board's foot; quotes  a quote board's canvas (`w`, `h`)
 #   street     a street to the ring road (`x0`, `z0`, `x1`, `z1`): the game's paved road (loc.paved, ring)
 #   keep       ground kept clear of traffic pads, the ring stop and the defence pylons (`r`)
@@ -39,7 +38,7 @@ A = True
 exec(open(os.path.join(REPO, "tools", "blender", "meridian_plan.py"), encoding="utf-8").read(), globals())
 MADE = []
 
-for name, site, centre in (("meridian_site", True, None), ("meridian_centre_a", False, "a"), ("meridian_centre_b", False, "b")):
+for name, site, centre in (("meridian_site", True, False), ("meridian_centre", False, True)):
     ROOT = pivot(name, (0, 0, 0), None)
     PFX = name + "_"
     hub(site=site, centre=centre)

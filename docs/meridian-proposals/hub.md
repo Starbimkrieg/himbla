@@ -9,6 +9,9 @@ The brief (December 2026), after seeing today's Exchange again:
 - everything else as it looks today, cranes and containers as detailed as now. Only the central building is reworked:
   two drafts.
 
+**In the game since December 2026:** the hub round the Halo is the Exchange (`settlements.js` buildMeridianHub); today's
+code-built tower, gate, avenue and plaza and the Rotunda draft are gone. The Rotunda's pictures below are kept as the record.
+
 **These pictures are the game itself**, not renders. `meridian.glb` is built in Blender and the game lays it out, then
 stands today's own models at its marks:
 - the tower cranes, the container gantry and the containers;
@@ -18,8 +21,7 @@ stands today's own models at its marks:
 The cranes, gantry, containers, garage and dome are already Blender models (`crane.glb`, `gantry.glb`, `garage.glb`,
 `kepler.glb`). The renders in README.md and layouts.md drew them as plain stand-ins, which is why they looked bare there.
 
-To see it: `?meridian=a` (Rotunda) or `?meridian=b` (Halo) on the game's URL. Without it the Exchange is today's. The
-Asset Row has both under Headquarters ("MERIDIAN HUB A / B (PROPOSAL)").
+The Asset Row has it under Headquarters ("MERIDIAN EXCHANGE").
 
 ## The layout
 
@@ -91,21 +93,20 @@ Exchange's comms. A glass tower inside a **great ring of prices**:
 ## How it's built
 
 - `tools/blender/build_meridian.py` -> `src/assets/meridian.glb`:
-  - three roots: `meridian_site` and the two centrepieces;
-  - the pieces in `meridian_kit.py` (centre_a, centre_b; the yard slab ported from today's code; the fence, gate and
+  - two roots: `meridian_site` and `meridian_centre` (the Halo);
+  - the pieces in `meridian_kit.py` (centre_b, the Halo; the yard slab ported from today's code; the fence, gate and
     gatehouse; the shops, kiosks, quote boards and plaza from the earlier layouts);
   - the plan in `meridian_plan.py` hub().
-- `src/settlements.js` buildMeridianHub lays it, `src/world.js` buildTrade picks it.
+- `src/settlements.js` buildMeridianHub lays it (`src/world.js` buildTrade).
 - Colliders come from the pieces (the plinths and the yard's slab as floors). The tickers, names and quote boards are
   canvas with the live market.
-- Triangles, before the game's outlines: site 18.0k, Rotunda 16.0k, Halo 11.1k (the game's own pieces not counted).
+- Triangles, before the game's outlines: site 18.0k, Halo 11.1k (the game's own pieces not counted).
 - Audits:
-  - structure: nothing floating. The loose ends are the Rotunda's spire tip (the game's blinking lamp sits there) and
-    the Halo's whips and yagi elements, free-ended as antennas are.
+  - structure: nothing floating. The loose ends are the Halo's whips and yagi elements, free-ended as antennas are.
   - style: the unoutlined parts are the paint and trim (gold lines, shop colours, fence rails, door leaves), as meant.
 
 ## To decide
 
 1. ~~**Which centrepiece**~~: B, Halo.
-2. **The layout:** as it stands, or moved about (the districts' places, the number of streets).
-3. **When it's picked:** it becomes the Exchange for everyone, and today's code-built tower, gate, avenue and plaza go.
+2. ~~**The layout**~~: as it stands.
+3. ~~**Shipping it**~~: done (December 2026).

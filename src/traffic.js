@@ -1575,7 +1575,7 @@ export class Traffic {
   }
 
   // A straight road inside a settlement's grounds (`loc.paved`: { x0, z0, x1, z1 } in its frame, e.g. the Meridian
-  // Exchange's avenue from plaza to gate arch; `hw` its half width to the edge line, 7.3 unless given: a military base's is
+  // Exchange's streets from the plaza to the ring road; `hw` its half width to the edge line, 7.3 unless given: a military base's is
   // 5): bed, ruts and berms, melting in at both ends. Laid after the rings; nothing drives on it.
   pavedStrip(loc, spec) {
     let { x0, z0, x1, z1 } = spec;

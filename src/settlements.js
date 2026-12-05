@@ -985,8 +985,8 @@ export function buildHelium(world, loc) {
   });
 }
 
-// Sawtooth trade hall (the Exchange's bonded market, layout A of docs/meridian-layouts.md): plinth, white walls, faction band,
-// sawtooth roof glazed toward -x (the avenue), three glass doors there under the name, three loading doors at the back.
+// Sawtooth trade hall (the Exchange's bonded market, east of the plaza): plinth, white walls, faction band,
+// sawtooth roof glazed toward -x (the plaza), three glass doors there under the name, three loading doors at the back.
 // w across x, d along z.
 function tradeHall(k, x, z, w, d, trim, name = 'TRADE HALL') {
   const H = 7, teeth = 4, tw = w / teeth, rise = 3.2;
@@ -1035,184 +1035,16 @@ function fountain(k, x, z, { top = 'chip', accent = 0xff2e88 } = {}) {
 }
 
 // =============================================================================================
-// Meridian Exchange, the trade HQ on one axis (docs/meridian-layouts.md, layout A): gate arch at +z, a 118 m avenue to the plaza
-// and the portico of the stepped glass trading tower (with the ticker), lab dome and trade hall facing across the avenue; behind
-// the tower the port (container yard under a gantry crane, two tower cranes, the garage by the ring road); pads in the north corners.
-// =============================================================================================
-export function buildMeridian(world, loc) {
-  settle(world, loc, 4409, (k) => {
-    const blue = 0x2ec4ff;
-    // Layout: tower 24 m south of the origin (the name and HQ sprites at y 50 and 62 over the origin would sit inside its cone),
-    // portico facing +z onto the plaza at (0, 34); avenue north to the gate arch at (0, 140); dome west, hall east; chairwoman at
-    // the foot of the steps; yard, cranes and garage south of the tower
-    const TZ = -24;
-    // trading tower: three stepped octagonal tiers of glass and white bands
-    k.at(0, TZ, Math.PI / 8);
-    k.cyl(22.5, 24, 1.6, 8, T(CONC), 0, 0, 0, { outline: 0.12 });
-    const tiers = [[18, 15], [14, 13.5], [10.5, 13.5]];
-    let y = 1.6;
-    const tierTop = [];
-    for (const [r, h] of tiers) {
-      k.cyl(r, r, h, 8, T(WHITE), 0, y, 0, { outline: 0.16 });
-      for (let j = 0; j < 3; j++) k.cyl(r + 0.05, r + 0.05, 1.8, 8, G(0xbfe9ff), 0, y + 2.2 + j * (h / 3), 0, { outline: 0 });
-      if (tierTop.length) k.cyl(r + 0.9, r + 0.9, 0.9, 8, T(blue), 0, y + h, 0, { outline: 0.06 });
-      tierTop.push(y + h);
-      y += h + 0.9;
-    }
-    k.cyl(4.5, 7.5, 9, 8, T(blue), 0, y, 0, { outline: 0.1 });
-    k.cyl(0.35, 0.6, 18, 6, T(DARK), 0, y + 9, 0, { outline: 0.04 });
-    k.blinker(0, y + 27.6, 0, 0xff2a4a, 0.7);
-    k.column(18, tierTop[0] + 0.9, 0, 0);
-    k.column(14.4, y, 0, 0);
-    k.at();
-    // ticker on a round collar wider than the tier below (so the octagon's corners don't poke through), under a canopy
-    const TY = tierTop[0];
-    k.at(0, TZ);
-    k.cyl(19.6, 19.6, 0.9, 48, T(blue), 0, TY, 0, { outline: 0.06 });
-    k.add(new THREE.RingGeometry(13.9, 20.0, 48, 1).rotateX(-Math.PI / 2), T(blue), 0, TY + 3.75, 0, { outline: 0 });
-    k.add(new THREE.RingGeometry(13.9, 20.0, 48, 1).rotateX(Math.PI / 2), T(0x1b3a8f), 0, TY + 3.7, 0, { outline: 0 });
-    k.at();
-    // live market prices (market.js), refreshed every 15 s
-    const drum = ticker(k, 0, TY + 1.0, TZ, 19.8, 2.6, tickerText(), { fg: '#ffd23f', speed: 0.014 });
-    const scroll = drum.userData.tick;
-    let seen = market.version;
-    drum.userData.tick = (o, dt, t) => {
-      scroll(o, dt, t);
-      market.update(t);
-      if (market.version !== seen) { seen = market.version; drum.userData.retext(tickerText()); }
-    };
-    // entrance: columned portico with steps, glass doors under the name, banners
-    {
-      const fz = 16.6; // bottom tier's front face (an octagon flat faces the plaza)
-      k.at(0, TZ);
-      k.box(19, 1.6, 7, T(CONC), 0, 0, fz + 3.3, { outline: 0.06 });
-      for (let i = 0; i < 3; i++) k.box(19, 1.2 - i * 0.4, 1.0, T(0xd8d4e8), 0, 0, fz + 7.3 + i, { outline: 0.03 });
-      for (let i = 0; i < 6; i++) {
-        const x = -7.5 + i * 3;
-        k.cyl(0.62, 0.72, 9.4, 14, T(WHITE), x, 1.6, fz + 5.2, { outline: 0.05 });
-        k.box(1.7, 0.4, 1.7, T(0xd8d4e8), x, 1.6, fz + 5.2, { outline: 0.02 });
-        k.box(1.7, 0.4, 1.7, T(0xd8d4e8), x, 10.6, fz + 5.2, { outline: 0.02 });
-        k.column(0.75, 11, x, fz + 5.2);
-      }
-      k.box(19.4, 1.8, 6.4, T(WHITE), 0, 11.0, fz + 3.2, { outline: 0.08 });
-      k.box(19.6, 0.35, 6.6, T(blue), 0, 12.8, fz + 3.2, { outline: 0.03 });
-      // pediment
-      const ped = new THREE.Shape([new THREE.Vector2(-9.8, 0), new THREE.Vector2(9.8, 0), new THREE.Vector2(0, 3.2)]);
-      k.add(new THREE.ExtrudeGeometry(ped, { depth: 6.2, bevelEnabled: false }).translate(0, 0, -3.1), T(WHITE), 0, 13.15, fz + 3.2, { outline: 0.08 });
-      k.text('MERIDIAN EXCHANGE', 0, 11.9, fz + 6.42, 0, 15, { fg: '#2ec4ff', bg: '#0d1a33', back: false, off: 0.03 });
-      // doors: bronze frame, four glass leaves, lit transom
-      k.box(9.5, 7.4, 0.4, T(0x8a5a3a), 0, 1.6, fz + 0.15, { outline: 0.04 });
-      for (let i = 0; i < 4; i++) k.box(2.0, 5.6, 0.2, G(0xbfe9ff), -3.3 + i * 2.2, 1.9, fz + 0.4, { outline: 0 });
-      for (let i = 0; i < 5; i++) k.box(0.18, 5.8, 0.25, T(0x8a5a3a), -4.4 + i * 2.2, 1.8, fz + 0.45, { outline: 0 });
-      k.box(9.0, 1.0, 0.2, G(WARM), 0, 7.7, fz + 0.4, { outline: 0 });
-      // banners on poles, lamps at the foot of the steps
-      for (const sx of [-1, 1]) {
-        k.cyl(0.12, 0.14, 12, 6, T(DARK), sx * 11.5, 0, fz + 6, { outline: 0.02 });
-        k.box(2.2, 6, 0.1, T(blue), sx * 11.5 + sx * 1.15, 5.4, fz + 6, { outline: 0.03 });
-        k.box(2.2, 0.6, 0.12, T(YEL), sx * 11.5 + sx * 1.15, 6.4, fz + 6, { outline: 0 });
-      }
-      k.at();
-      k.lamp(-11, TZ + fz + 10.5, 6); k.lamp(11, TZ + fz + 10.5, 6);
-    }
-    // chairwoman (story.buildLeaders) at the foot of the steps, off the door line, facing the fountain (her ballot stand 5.5 m
-    // ahead stays clear of the basin)
-    loc.leaderSpot = { x: 9.5, z: 6, yaw: Math.atan2(-9.5, 14) };
-    const crown = part(blue, (q) => {
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU;
-        q.box(4.5, 2.2, 0.3, T(0x1b3a8f), Math.sin(a) * 4.6, 0, Math.cos(a) * 4.6, { ry: a, outline: 0.04 });
-        q.box(4.2, 1.6, 0.1, G(blue), Math.sin(a) * 4.78, 0.3, Math.cos(a) * 4.78, { ry: a, outline: 0 });
-      }
-    });
-    crown.userData.spin = 0.4;
-    crown.scale.setScalar(1.5);
-    k.dyn(crown, 0, y + 3.6, TZ);
-    // motor pool by the south-west ring road, bays facing it (a service road runs from the right-hand bay to the ring, traffic.js)
-    const GA = GARAGE_AT;
-    garage(k, GA.x, GA.z, GA.yaw, [true, false, true], 'main');
-    loc.garage = { ...GA, bay: 2 }; // rovers exit this bay (open, unobstructed)
-    // keep traffic pads and defence pylons off the compound (61 by 45 m, centred 3 m right of the hall's and 5.5 m behind)
-    (loc.keep ||= []).push({ x: GA.x + 3 * Math.cos(GA.yaw) - 5.5 * Math.sin(GA.yaw), z: GA.z - 3 * Math.sin(GA.yaw) - 5.5 * Math.cos(GA.yaw), r: 36 });
-    // container yard: 70 x 30 slab, gantry rails along the long edges, three rows of land-train container stacks (cargo.py) in
-    // freight liveries, a north lane for the gantry's set-downs, the gantry running the length
-    const yx = 0, yz = -97;
-    k.at(yx, yz);
-    k.box(70, 0.3, 30, T(0x6b6880), 0, 0, 0, { outline: 0.04 });
-    for (const s of [-1, 1]) {
-      k.box(70, 0.25, 0.5, T(STEEL), 0, 0.3, s * 15, { outline: 0 });
-      for (let x = -33; x <= 33; x += 3) k.box(0.5, 0.12, 1.6, T(DARK), x, 0.3, s * 15, { outline: 0 });
-      for (const bx of [-34.2, 34.2]) k.box(0.6, 1.1, 1.2, T(YEL), bx, 0.3, s * 15, { outline: 0.03 });
-    }
-    const freight = ['meridian', 'kepler', 'spacecom', 'vostok'];
-    for (let i = 0; i < 18; i++) {
-      const col = i % 6, row = Math.floor(i / 6);
-      if (i === 4 || i === 13) continue; // two empty bays
-      const cx = -26 + col * 9.5, cz = -8.5 + row * 7;
-      cargoStack(k, cx, cz, 1 + ((i * 7 + row) % 3), [freight[(i + row) % 4], freight[(i * 3 + 1) % 4], freight[(i + 2) % 4]], Math.PI / 2, 0.3);
-    }
-    k.at();
-    gantryCrane(k, yx, yz, YEL, { speed: 1 / 70, phase: 0.3, travel: 24, lane: 10, faction: 'meridian' });
-    // yard, plaza and avenue have no colliders, so keep traffic pads, the ring stop and defence pylons off them (traffic.js keepouts,
-    // world.js defensePylons); the yard's radius leaves the turret at (25, -122) in place
-    (loc.keep ||= []).push({ x: yx, z: yz, r: 30 }, { x: 0, z: 34, r: 14 }, ...[56, 82, 108, 134].map((z) => ({ x: 0, z, r: 16 })));
-    // two tower cranes over the yard
-    towerCrane(k, -54, -72, 34, 30, YEL, { speed: 0.09, phase: 0 });
-    towerCrane(k, 62, -78, 34, 30, YEL, { speed: 0.11, phase: 2.2 });
-    // lab dome west of the avenue, trade hall east, both facing it
-    keplerDome(k, 'B', -58, 40, 22, Math.PI / 2, blue);
-    tradeHall(k, 64, 24, 24, 56, blue);
-    // plaza well out from the steps for the fountain: paving, the casino's fountain with a Meridian-blue dollar on top, benches, lamps
-    k.at(0, 34);
-    k.cyl(12, 12.4, 0.25, 32, T(0xd8d4e8), 0, 0, 0, { outline: 0.04 });
-    k.ring(12.2, 0.15, T(blue), 0, 0.25, 0);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU + 0.3;
-      k.box(2.6, 0.5, 0.8, T(0x8a5a3a), Math.cos(a) * 11, 0.5, Math.sin(a) * 11, { ry: -a + Math.PI / 2, outline: 0.03 });
-    }
-    k.at();
-    fountain(k, 0, 34, { top: 'dollar', accent: blue });
-    k.lamp(16, 34, 8); k.lamp(-16, 34, 8);
-    // avenue: a traffic road from the plaza to the gate (traffic.js pavedStrip lays bed, ruts and berms, blending under the paving
-    // and past the arch); paired lamps and banners (the flags between are the world's)
-    {
-      loc.paved = [{ x0: 0, z0: 44, x1: 0, z1: 150 }];
-      for (const z of [50, 90, 130]) { k.lamp(20, z, 8); k.lamp(-20, z, 8); }
-      for (const z of [70, 130]) for (const sx of [-1, 1]) {
-        k.cyl(0.12, 0.14, 12, 6, T(DARK), sx * 20, 0, z + 4, { outline: 0.02 });
-        k.box(0.1, 6, 2.2, T(blue), sx * 20, 5.4, z + 4 + 1.15, { outline: 0.03 });
-        k.box(0.12, 0.6, 2.2, T(YEL), sx * 20, 6.4, z + 4 + 1.15, { outline: 0 });
-      }
-    }
-    // gate arch: two pylons and a beam with the name on both sides
-    {
-      const az = 140;
-      for (const sx of [-1, 1]) {
-        k.box(2.4, 11, 2.4, T(WHITE), sx * 14.5, 0, az, { outline: 0.1 });
-        k.box(2.8, 0.5, 2.8, T(blue), sx * 14.5, 11, az, { outline: 0.03 });
-        k.solid(1.3, 5.75, 1.3, sx * 14.5, az);
-      }
-      k.box(32, 2.2, 2.6, T(WHITE), 0, 11.5, az, { outline: 0.1 });
-      k.box(32.2, 0.4, 2.8, T(blue), 0, 13.7, az, { outline: 0.03 });
-      for (const s of [1, -1]) k.text('MERIDIAN EXCHANGE', 0, 12.6, az + s * 1.33, s > 0 ? 0 : Math.PI, 20, { fg: '#2ec4ff', bg: '#0d1a33', back: false, off: 0.03 });
-      k.blinker(0, 14.4, az, 0xff2a4a, 0.4);
-    }
-    floodMast(k, 40, -124, 14); floodMast(k, -44, -118, 14);
-    // spare landing pads in the north corners (traffic keeps the ones its flights use and lays the freighter's own clear of both)
-    for (const sx of [-1, 1]) world.pad(loc, sx * 96, 96, 14, 0x2ec4ff, true);
-    for (const sx of [-1, 1]) world.flag(loc, sx * 18, 110, [0x2ec4ff, 0xffffff, 0x2ec4ff], 20);
-  });
-}
-
-// =============================================================================================
-// PROPOSAL (docs/meridian-proposals/hub.md): the Exchange round a new centrepiece, built with ?meridian=a ("Rotunda") or
-// ?meridian=b ("Halo") (world.js buildTrade). meridian.glb (tools/blender/build_meridian.py) holds the site and both
-// centrepieces, with marks where the game builds what is already its own: today's tower cranes, gantry and crates, the
-// garage, the lab dome, the trade hall and warehouses, the fountain, the transit pads, lamps, flood masts and flags. The
-// tickers, names and quote boards are canvas, the tickers with the live market as today.
+// Meridian Exchange, the trade HQ (docs/meridian-proposals/hub.md): the Halo, a glass tower inside a ring of live prices, on a
+// round plaza; the shopping district south, the trade hall east, the lab dome west, the motor pool, and the logistics hub north
+// (container yard, gantry, tower cranes, the transit pads). meridian.glb (tools/blender/build_meridian.py) holds the site and
+// the Halo, with marks where the game builds what is its own: the tower cranes, gantry and crates, the garage, the lab dome,
+// the trade hall and warehouses, the fountain, the transit pads, lamps, flood masts and flags. The tickers, names and quote
+// boards are canvas, with the live market.
 // =============================================================================================
 const meridianMat = (slot) => slotMat(meridianSlot(slot));
-export function buildMeridianHub(world, loc, draft) {
-  const site = meridianModel('site'), centre = meridianModel(`centre_${draft}`);
+export function buildMeridianHub(world, loc) {
+  const site = meridianModel('site'), centre = meridianModel('centre');
   const blue = 0x2ec4ff, I = new THREE.Matrix4();
   const marks = (role) => [...site.kids(role), ...centre.kids(role)];
   const pads = [];

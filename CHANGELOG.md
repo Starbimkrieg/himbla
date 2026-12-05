@@ -5,6 +5,11 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The Meridian Exchange is the hub round the Halo** (docs/meridian-proposals/hub.md). The proposal below is now the
+  Exchange for everyone: `world.js` buildTrade always builds `settlements.js` buildMeridianHub, and the code-built
+  Exchange (`buildMeridian`: the stepped tower, gate arch, avenue and plaza) is gone, as are the `?meridian=` switch and
+  the Rotunda draft (`meridian.glb` holds `meridian_site` and `meridian_centre`, the Halo). The place's blurb says what's
+  there now. Asset Row: MERIDIAN EXCHANGE is the hub (312 x 312); the two proposal items are gone (244 items).
 - **The Meridian Exchange: two proposals** (docs/meridian-proposals; nothing in the game yet). The Exchange's own buildings
   are code-built today (`settlements.js` buildMeridian, tradeHall); a Blender kit in two drafts redraws them on the game's
   plan (layout A of docs/meridian-layouts.md), each rendered as the whole Exchange and piece by piece: A, "Bourse" (today's

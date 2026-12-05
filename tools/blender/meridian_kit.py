@@ -774,8 +774,8 @@ def street(L, w=14.0, z0=0.0):
 
 
 # =====================================================================================================================
-# THE HUB (docs/meridian-proposals/hub.md): the new centrepiece in two drafts, each with doors on four sides and the live
-# ticker wrapped round it, and the pieces of the site round it that aren't the game's already (the yard's slab and rails,
+# THE HUB (docs/meridian-proposals/hub.md): the centrepiece, the Halo (picked from two drafts; the other, the Rotunda, was
+# dropped), with doors on four sides and the live ticker on a ring round it, and the pieces of the site round it that aren't the game's already (the yard's slab and rails,
 # ported from settlements.js; the motor pool's fence, gate and gatehouse). Today's look is kept for everything but the
 # centrepiece: cream walls with pale glass bands, cyan cornices and trim, navy boards, gold lines.
 
@@ -785,92 +785,6 @@ MER_HEX3 = {
 }
 HEX.update(MER_HEX3)
 SLOT_COLORS.update({k: S(v) for k, v in MER_HEX3.items()})
-
-
-def _round_tier(R, y0, y1, tick_h, bands, fins, speed, skip=()):
-    """a round tier of radius R from y0 to y1: cream wall, glass bands, pilasters (`fins` round it, none at the angles in
-    skip), and under its top cornice the ticker between two cyan cornices. Returns the ticker's foot"""
-    put("cream", 0.14, cyl(0, (y0 + y1) / 2, 0, R, y1 - y0, 64))
-    kcyl(0, 0, R, y0, y1)
-    yc1 = y1 - 0.6                                  # the top cornice
-    yt = yc1 - 0.2 - tick_h                         # the ticker's foot
-    yc0 = yt - 0.2 - 0.6                            # the cornice under it
-    for b0, b1 in bands:
-        put("pane", 0.0, sector([(R - 0.01, b0), (R + 0.004, b0), (R + 0.004, b1), (R - 0.01, b1)], 0, TAU, 64))
-    for i in range(fins):
-        a = TAU * (i + 0.5) / fins
-        if any(abs((a - s + PI) % TAU - PI) < 0.2 for s in skip):
-            continue
-        with at(0, 0, a):
-            put("cream", 0.015, bx(-0.24, y0 + 0.2, R - 0.05, 0.24, yc0, R + 0.4))
-    for ya, yb in ((yc0, yc0 + 0.6), (yc1, y1 + 0.15)):                   # (rings: the roof inside stays the tier's)
-        put("cyan", 0.06, sector([(R - 0.3, ya), (R + 0.7, ya), (R + 0.7, yb), (R - 0.3, yb)], 0, TAU, 64))
-        put("gold", 0.0, sector([(R + 0.7, ya + 0.22), (R + 0.705, ya + 0.22), (R + 0.705, ya + 0.36), (R + 0.7, ya + 0.36)], 0, TAU, 64))
-    kcyl(0, 0, R + 0.7, yc0, y1)
-    ticker_drum(R + 0.35, yt, tick_h, speed=speed)
-    return yt
-
-
-def door_a(R, y0):
-    """a door of the Rotunda's trading floor on its +z side (the wall at radius R, the floor at y0): a gold frame, four
-    glass leaves, a lit transom, a cyan canopy cantilevered from the wall (its back in it) with the name on its fascia"""
-    z = math.sqrt(R * R - 4.6 ** 2)                 # (the frame's back corners stay in the wall)
-    put("gold", 0.03, bx(-4.6, y0, z - 0.4, 4.6, y0 + 7.6, R + 0.3))
-    put("dark", 0.0, bx(-4.2, y0, R + 0.3, 4.2, y0 + 7.2, R + 0.31))
-    for i in range(4):
-        put("pane", 0.0, bx(-4.0 + i * 2.05, y0 + 0.1, R + 0.31, -2.15 + i * 2.05, y0 + 5.6, R + 0.32))
-    put("lamp", 0.0, bx(-4.0, y0 + 5.9, R + 0.31, 4.0, y0 + 6.9, R + 0.32))
-    yc = y0 + 7.8
-    put("cyan", 0.05, bx(-6.0, yc, math.sqrt(R * R - 36.0) - 0.3, 6.0, yc + 0.9, R + 4.5))
-    put("gold", 0.0, bx(-6.0, yc + 0.9, R + 4.3, 6.0, yc + 0.905, R + 4.5))
-    kbox(-6.0, yc, R, 6.0, yc + 0.9, R + 4.5)
-    sign("MERIDIAN EXCHANGE", yc + 0.02, R + 4.5, 10.0, 0.86)
-
-
-def centre_a():
-    """A, "Rotunda": a round trading floor glazed between pilasters, a door on each side under a canopy, and two drums
-    stepping in above it, each of the three with the ticker under its cornice (the middle one running the other way); a
-    glazed lantern, a cyan dome with gold ribs, the gilt globe turning on the spire, the red lamp. Doors at +-x and +-z"""
-    R0, P = 22.0, 1.2
-    put("concrete", 0.1, cyl(0, P / 2, 0, R0 + 1.5, P, 64))
-    for i, h in enumerate((0.8, 0.4)):                                              # steps all round
-        put("stone2", 0.04, cyl(0, h / 2, 0, R0 + 1.5 + 0.9 * (i + 1), h, 64))
-        kcyl(0, 0, R0 + 1.5 + 0.9 * (i + 1), 0, h)
-    kcyl(0, 0, R0 + 1.5, 0, P)
-    doors = [0.0, PI / 2, PI, 3 * PI / 2]
-    tiers = [(R0, P, 14.8, 3.0, [(P + 0.6, 9.4)], 40, 0.014),
-             (17.0, 14.8, 27.4, 2.4, [(16.2, 18.6), (19.8, 22.2)], 28, -0.018),
-             (12.5, 27.4, 38.4, 2.0, [(28.8, 31.0), (32.2, 34.4)], 20, 0.022)]
-    for i, (R, y0, y1, th, bands, fins, sp) in enumerate(tiers):
-        _round_tier(R, y0, y1, th, bands, fins, sp, skip=doors if i == 0 else ())
-    for d in doors:
-        with at(0, 0, d):
-            door_a(R0, P)
-    # the top: a lantern of glass between cream ribs, a cyan dome with gold ribs, the globe turning on the spire
-    yt = 38.4
-    put("stone2", 0.05, cyl(0, yt + 0.3, 0, 9.6, 0.6, 32))
-    put("pane", 0.0, cyl(0, yt + 2.6, 0, 8.0, 4.0, 32))
-    for i in range(12):
-        a = TAU * i / 12
-        put("cream", 0.02, bx(math.sin(a) * 8.0 - 0.3, yt + 0.6, math.cos(a) * 8.0 - 0.3, math.sin(a) * 8.0 + 0.3, yt + 4.6, math.cos(a) * 8.0 + 0.3))
-    put("cyan", 0.05, cyl(0, yt + 4.9, 0, 9.2, 0.6, 32))
-    put("gold", 0.0, sector([(9.2, yt + 5.05), (9.205, yt + 5.05), (9.205, yt + 5.17), (9.2, yt + 5.17)], 0, TAU, 32))
-    yd, rd, hd = yt + 5.2, 8.8, 6.2
-    prof = [(rd * math.cos(PI / 2 * k / 10), yd + hd * math.sin(PI / 2 * k / 10)) for k in range(10)] + [(0.0, yd + hd)]
-    put("cyan", 0.08, lathe(prof, 32))
-    for i in range(8):
-        a = TAU * i / 8
-        rib = [(math.sin(a) * (r + 0.05), y + 0.05, math.cos(a) * (r + 0.05)) for r, y in prof[:-1]] + [(0.0, yd + hd + 0.05, 0.0)]
-        put("gold", 0.0, path_tube(rib, 0.12, 5))
-    kcyl(0, 0, 9.6, yt, yd)
-    kcyl(0, 0, rd * 0.8, yd, yd + hd * 0.7)
-    ytop = yd + hd                                                                  # 49.8
-    put("gold", 0.02, cyl(0, ytop + 4.2, 0, 0.16, 8.4, 8, rt=0.08))                # the axle and spire
-    put("gold", 0.02, cyl(0, ytop + 0.35, 0, 0.6, 0.7, 12, rt=0.35))
-    with at(0, 0, 0, ytop + 2.8):
-        with turning("spin"):
-            globe(2.0, 0.09)
-    blinker(ytop + 8.8, 0.5)
 
 
 def door_b(R, y0, yr):
@@ -895,7 +809,7 @@ def tower_plan(S, c):
 def centre_b():
     """B, "Halo": a low round trading floor of glass between cream fins under a broad roof, a door on each side, the name on
     the roof's fascia over each; from it a square tower with cut corners, glass on every floor between cream floor edges, a
-    lit crown and a mast with the gilt globe turning on it; round the tower at 20 m the ticker on a great ring, carried on
+    lit crown and the Exchange's comms on its roof (roof_b); round the tower at 20 m the ticker on a great ring, carried on
     eight arms and hung from the tower by stays. Doors at +-x and +-z"""
     R, P, yr = 19.8, 0.5, 7.2
     put("stone2", 0.03, cyl(0, 0.125, 0, 22.4, 0.25, 64))

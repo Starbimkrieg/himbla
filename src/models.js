@@ -1133,7 +1133,7 @@ export async function loadShipParts({ ships } = {}) {
   for (const o of ml.scene.children) if (o.name.startsWith('military_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the pirate places, each whole (tools/blender/build_pirate.py)
   for (const o of pr.scene.children) if (o.name.startsWith('pirate_')) SHIP_PARTS[o.name] = bakeShip(o);
-  // the Meridian Exchange's hub and its two centrepieces, a proposal (tools/blender/build_meridian.py)
+  // the Meridian Exchange: its site and the Halo (tools/blender/build_meridian.py)
   for (const o of md.scene.children) if (o.name.startsWith('meridian_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the ILMB's other wings (tools/blender/build_<name>.py)
   ILMB_WINGS.forEach((name, i) => { SHIP_PARTS[name] = bakeShip(named(more[i], name, name)); });
@@ -1994,9 +1994,9 @@ export function pirateModel(name) {
   return { root, data: root.data, cols: kids('col'), searchlight: kids('searchlight')[0] || null, crates: kids('crates'), fires: kids('fire') };
 }
 
-// ---- the Meridian Exchange's hub, a proposal (build_meridian.py; docs/meridian-proposals/hub.md) ----
-// Roots `meridian_site` (everything round the centrepiece the game doesn't build itself) and `meridian_centre_a` /
-// `_b` (the centrepiece, draft A "Rotunda" or B "Halo"), in the Exchange's frame (src/settlements.js buildMeridianHub).
+// ---- the Meridian Exchange (build_meridian.py; docs/meridian-proposals/hub.md) ----
+// Roots `meridian_site` (everything round the centrepiece the game doesn't build itself) and `meridian_centre` (the
+// Halo), in the Exchange's frame (src/settlements.js buildMeridianHub).
 // Tree: root meshes = everything static; `spin` = a part the game turns (its meshes under it); `col` = colliders; the
 // other pivots are marks where the game builds its own pieces or canvas (build_meridian.py lists them).
 const MERIDIAN_TOON = {

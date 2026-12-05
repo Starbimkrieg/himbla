@@ -509,8 +509,8 @@ def quarters():
 
 
 # =====================================================================================================================
-# THE HUB (docs/meridian-proposals/hub.md): one layout, the Market Ring's idea made smaller round a new centrepiece (two
-# drafts, meridian_kit.py centre_a "Rotunda" and centre_b "Halo"), everything else today's pieces: a small round plaza
+# THE HUB (docs/meridian-proposals/hub.md): one layout, the Market Ring's idea made smaller round a new centrepiece
+# (meridian_kit.py centre_b, the Halo), everything else today's pieces: a small round plaza
 # with the fountain, flags, kiosks and benches; three streets in from the ring road (south, west, east-north-east), lined
 # where they pass the shops; the shopping district south (a crescent of arcaded shops on the plaza, the high street, a
 # bazaar, a market corner); the trade hall east (today's, its doors toward the plaza as today toward the avenue); the lab
@@ -545,11 +545,11 @@ def gm(role, standin=None, y=0.0, **ex):
         standin()
 
 
-def centre_hub(d):
+def centre_hub():
     with at(0, 0, outward(HUB_DOOR)):
-        (centre_a if d == "a" else centre_b)()
-    foot("centre", circ(25.3 if d == "a" else 22.4, 24))
-    TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 58.6 if d == "a" else 81.2))
+        centre_b()
+    foot("centre", circ(22.4, 24))
+    TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 81.2))
 
 
 def hub_street(d, lamps):
@@ -577,12 +577,12 @@ def hub_street(d, lamps):
         foot("quote board", rect(8.5, 127.4, 18.5, 128.6))
 
 
-def hub(site=True, centre=None):
-    """the Exchange round its new centrepiece (`centre` "a" or "b"; None leaves it out, as the build's site root does)"""
+def hub(site=True, centre=True):
+    """the Exchange round its centrepiece (`centre` False leaves it out, as the build's site root does)"""
     global SPRITES
     SPRITES = HUB_SPRITES
     if centre:
-        centre_hub(centre)
+        centre_hub()
     if not site:
         return
     if not centre:

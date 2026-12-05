@@ -1,7 +1,7 @@
 # PROPOSAL: the Meridian Exchange stood up from one draft of the Meridian kit (tools/blender/meridian_kit.py,
 # docs/meridian-proposals) on the game's plan (layout A of docs/meridian-layouts.md; ../meridian_plan.py).
 #
-#   MER_DRAFT=a|b MER_SET=exchange|pieces MER_LAYOUT=bourse|ring|quarters|hub   (hub: the centrepiece A "Rotunda" or B "Halo")
+#   MER_DRAFT=a|b MER_SET=exchange|pieces MER_LAYOUT=bourse|ring|quarters|hub   (hub: round the Halo, as built)
 #   MOONRUNNER_REPO=<repo> blender -b --factory-startup --python tools/blender/proposals/meridian.py
 #   (preview_meridian.py builds each and renders the review pictures)
 #
@@ -28,8 +28,8 @@ elif LAYOUT == "ring":
     market_ring()
     check(f"{D} market ring", bourse=False)
 elif LAYOUT == "hub":
-    hub(centre=D)
-    check(f"{D} hub", bourse=False)
+    hub()
+    check("hub", bourse=False)
 elif LAYOUT == "quarters":
     quarters()
     check(f"{D} four quarters", bourse=False)

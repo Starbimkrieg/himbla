@@ -213,7 +213,7 @@ Wreck it for ₵800 and, the first time, his Junk Mortar. Not while you ride wit
 | Location | Faction | Notes |
 | --- | --- | --- |
 | International Moon Base (ILMB) | SPACECOM | Fortress with an inner ring road through its four gates, driven by its own traffic; four quarters round it: transit (passenger terminal, bus and freighter pads, the Earth rocket on its gantry, cargo shed and container yard), the motor pool (the repair bay: a garage with vehicles up on lifts, depot, barracks, patrol rovers), power and industry (tank farm, pipe bridge, solar fields) and the civilian quarter (houses, shops on a market lane, the family domes); parking lots with faction cars; job board, six buildings joined by skywalks: Hydroponics (a greenhouse dome lit by heliostats), Meridian Labs (a sky lab on a leaning pylon), the Vostok Hangar (open to skate into), the Daedalus Relay (phased arrays), the Power Block (a D-He3 fusion plant you can drive under) and the Kepler Habitat (the Orrery ring) |
-| Meridian Exchange · Shackleton Radar Array · Helium-3 Exchange | Meridian | Trade hub with live ticker and motor pool; radar dishes; strip-mine |
+| Meridian Exchange · Shackleton Radar Array · Helium-3 Exchange | Meridian | Trade hub: the Halo (a glass tower in a ring of live prices) on a plaza, a shopping street, the logistics hub with the transit pads, the motor pool; radar dishes; strip-mine |
 | Kepler Civic Center · Tranquility Commons · Aldrin Heights · Twilight Waystation · Hertzsprung Refuge | Kepler | Towns, rest and repair: hab domes, raised modules and longhouses round lanes and courts of cleared regolith, shops and market stalls (Main Street at Twilight, the Caterpillar at Aldrin, the Courtyard at Tranquility and Hertzsprung); the Civic Center has Earthrise Hall and the one road |
 | Farside Listening Post | SPACECOM (dark side) | Hazard-pay dish array |
 | Bastion Vostok-9 · Vostok-4 Outpost | Vostok | Restricted. The Blockhouse: a concrete command block with a glazed cab, two-storey barracks, a steel motor shed, T-wall panels with a catwalk, cast gun towers; a ring road and a road out through the gap in the wall |
@@ -328,7 +328,7 @@ Touch it (90 s cooldown) for **Time Dilation**, **Echo Followers** (holograms th
 
 - **Cheat menu:** hold `=` and `` ` `` together in play: credits, map reveal, reputation, teleport, god mode,
   unlocks, spawns, mutations, reset.
-- **Asset Row:** F8 → Full cheat menu → Teleport → ASSET ROW. A showroom of every asset (246 in 26 sections) with
+- **Asset Row:** F8 → Full cheat menu → Teleport → ASSET ROW. A showroom of every asset (244 in 26 sections) with
   terminals to jump between sections. Nothing there is saved. The catalogue is `src/assetRowItems/` (format at the
   top of its `index.js`).
 - **F3** overlay and the free cam (`src/freecam.js`).
@@ -473,7 +473,7 @@ src/
     crane.glb        tower crane
     gantry.glb       container gantry and box container
     garage.glb       Meridian motor-pool garages (colliders as pivots)
-    meridian.glb     PROPOSAL: the Meridian Exchange's hub and its two centrepieces (?meridian=a|b; docs/meridian-proposals/hub.md)
+    meridian.glb     the Meridian Exchange: its site and the Halo (docs/meridian-proposals/hub.md)
     power.glb        ILMB Power Block, the D-He3 fusion plant (colliders and lamps as pivots)
     habitat.glb      ILMB Kepler Habitat, the Orrery ring (colliders and the turning orbit ring as pivots)
     hydroponics.glb, labs.glb, hangar.glb, relay.glb  the ILMB's other wings: Hydroponics, Meridian Labs, Vostok Hangar,
@@ -619,16 +619,16 @@ tools/
                               military_kit.py's (and so kepler_kit.py's) frame and helpers; their colliders and the game's marks
     pirate_plan.py         the pirate places' plan: a den, the Hold's ring, a camp, the pieces, and the layout check
                               (build_pirate.py and proposals/pirate_den.py)
-    build_meridian.py      -> meridian.glb, PROPOSAL: the Exchange's hub (docs/meridian-proposals/hub.md) and its two
-                              centrepieces, with marks where the game stands its own pieces (settlements.js buildMeridianHub)
+    build_meridian.py      -> meridian.glb, the Exchange (docs/meridian-proposals/hub.md): its site and the Halo,
+                              with marks where the game stands its own pieces (settlements.js buildMeridianHub)
     meridian_kit.py        the Meridian Exchange's kit in two drafts (docs/meridian-proposals): A "Bourse", B "Spire"
                               (tower, trade hall, gate, plaza, banners), and the market and port pieces both share (shop
                               units, terraces and crescents, kiosks, quote boards, warehouses, plaza paving, streets); the
-                              hub's centrepieces A "Rotunda" and B "Halo", the yard's slab, the motor pool's fence and gate;
+                              Exchange's centrepiece, the Halo, the yard's slab, the motor pool's fence and gate;
                               on military_kit.py's frame and helpers
-    meridian_plan.py       the Exchange's plans: layout A of docs/meridian-layouts.md (today's) and the two new layouts of
+    meridian_plan.py       the Exchange's plans: layout A of docs/meridian-layouts.md (the old one) and the two new layouts of
                               docs/meridian-proposals/layouts.md (Market Ring, Four Quarters), the hub (hub.md;
-                              build_meridian.py), with stand-ins for what is already Blender, the pieces, and the layout check
+                              build_meridian.py: the game's), with stand-ins for what is already Blender, the pieces, and the layout check
                               (proposals/meridian.py)
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)

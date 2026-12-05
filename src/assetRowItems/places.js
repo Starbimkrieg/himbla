@@ -20,10 +20,7 @@ const towns = [
 const hq = [
   P('ilmb', 'INTERNATIONAL MOON BASE', 502, 502, { loc: 'ilmb' }),
   P('ilmb.lawless', 'ILMB (RUSTMOON TAKEOVER)', 502, 502, { loc: 'ilmb', over: { lawless: true } }),
-  P('meridian', 'MERIDIAN EXCHANGE', 251, 280, { loc: 'meridian' }),
-  // the proposal round a new centrepiece (docs/meridian-proposals/hub.md): A "Rotunda", B "Halo"
-  P('meridian.hub.a', 'MERIDIAN HUB A (PROPOSAL)', 312, 312, { loc: 'meridian', over: { hubDraft: 'a' } }),
-  P('meridian.hub.b', 'MERIDIAN HUB B (PROPOSAL)', 312, 312, { loc: 'meridian', over: { hubDraft: 'b' } }),
+  P('meridian', 'MERIDIAN EXCHANGE', 312, 312, { loc: 'meridian' }),
 ];
 const science = [
   P('shackleton', 'SHACKLETON RADAR ARRAY', 225, 229, { loc: 'shackleton' }),
