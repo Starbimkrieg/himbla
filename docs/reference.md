@@ -618,6 +618,10 @@ tools/
                               military_kit.py's (and so kepler_kit.py's) frame and helpers; their colliders and the game's marks
     pirate_plan.py         the pirate places' plan: a den, the Hold's ring, a camp, the pieces, and the layout check
                               (build_pirate.py and proposals/pirate_den.py)
+    meridian_kit.py        the Meridian Exchange's kit in two drafts (docs/meridian-proposals): A "Bourse", B "Spire"
+                              (tower, trade hall, gate, plaza, banners); on military_kit.py's frame and helpers
+    meridian_plan.py       the Exchange's plan (layout A of docs/meridian-layouts.md): the whole Exchange with stand-ins for
+                              what is already Blender, the pieces, and the layout check (proposals/meridian.py)
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
@@ -639,7 +643,10 @@ tools/
                            ../military_plan.py; a base prints its layout check),
                            preview_military.py (renders them); the pirate dens' drafts (docs/pirate-proposals, on
                            ../pirate_kit.py): pirate_den.py (a den, Rustmoon Hold, a camp or the pieces of draft A or B, on
-                           ../pirate_plan.py; each set prints its layout check), preview_pirate.py (renders them)
+                           ../pirate_plan.py; each set prints its layout check), preview_pirate.py (renders them); the Meridian
+                           Exchange's drafts (docs/meridian-proposals, on ../meridian_kit.py): meridian.py (the whole
+                           Exchange or the pieces of draft A or B, on ../meridian_plan.py; the Exchange prints its layout
+                           check), preview_meridian.py (renders them)
 ```
 
 **Blender models:** each builder runs in Blender's Scripting tab or headless (`tools/setup-blender.sh` installs

@@ -5,6 +5,18 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The Meridian Exchange: two proposals** (docs/meridian-proposals; nothing in the game yet). The Exchange's own buildings
+  are code-built today (`settlements.js` buildMeridian, tradeHall); a Blender kit in two drafts redraws them on the game's
+  plan (layout A of docs/meridian-layouts.md), each rendered as the whole Exchange and piece by piece: A, "Bourse" (today's
+  stepped octagonal tower made whole: white tiers with ribbon windows, pilasters and corner piers, the ticker under a hung
+  canopy, a glazed lantern and gilt spire, a six-column portico with the gilt globe in its pediment; a north-light trade
+  hall behind a colonnade; a gate of stepped pylons and an attic with a gilt globe; the plaza paved in rings) and B,
+  "Spire" (a round glazed trading floor with the ticker round its parapet, a tower of twelve floors tapering and turning
+  an eighth of a turn as they rise, a lattice globe of gilt meridians turning on top, a cantilevered glass canopy over the
+  doors; a glazed barrel-vault trade hall on white arches; a gate that is one great ring standing across the avenue; the
+  plaza paved with gilt meridian lines). Both keep every spot the plan fixes (the leader's, the lamps, the fountain, the
+  avenue, the sprites over the origin) and check the layout as they're built. The kit is `tools/blender/meridian_kit.py`,
+  the plan `meridian_plan.py`, the Exchange `tools/blender/proposals/meridian.py` and the renders `preview_meridian.py`.
 - **The pirate places, rebuilt in Blender** (docs/pirate-proposals: B for the dens and camps, A for the Hold). Scrapjaw
   Gulch, Blackrock Den, Gloom Harbor, Rustmoon Hold and the camps on the dark side are now `tools/blender/build_pirate.py`
   -> `src/assets/pirate.glb` (92,130 triangles, 1.4 MB compressed), each place whole on the plan
