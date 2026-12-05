@@ -925,10 +925,10 @@ export class World {
     if (loc.defense && loc.type !== 'hub') this.defensePylons(loc, defenseSpots(loc)); // (no restricted site has loc.defense)
     if (loc.hq && loc.type !== 'ruin') {
       const hq = textSprite(loc.conqueredFrom ? `★ TAKEN BY ${FACTIONS[loc.faction].name.toUpperCase()} ★` : loc.lawless ? '★ HELD BY THE RUSTMOON CLANS ★' : `★ ${FACTIONS[loc.faction].name.toUpperCase()} HQ ★`, { color: '#ffffff', size: 60, scale: 0.8 });
-      hang(loc, hq, 0, loc.type === 'hub' ? 110 : hubDraft(loc) ? 98 : 62, 0);
+      hang(loc, hq, 0, loc.type === 'hub' ? 110 : hubDraft(loc) ? 102 : 62, 0);
     }
     // (the ILMB's, and the Meridian hub's with its centrepiece under them, hang higher)
-    this.sign(loc, loc.name.toUpperCase(), fc, loc.type === 'hub' ? 95 : hubDraft(loc) ? 86 : loc.camp ? 26 : 50);
+    this.sign(loc, loc.name.toUpperCase(), fc, loc.type === 'hub' ? 95 : hubDraft(loc) ? 90 : loc.camp ? 26 : 50);
   }
 
   // A story finale changed a place (main.js applyWorldLive): tear down its group, colliders and moving

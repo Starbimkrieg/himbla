@@ -30,11 +30,13 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
     it). One layout like the Market Ring round a new centrepiece in two drafts, each with the live ticker wrapped round
     it: A, "Rotunda" (three round drums stepping in, a ticker under each cornice, doors on four sides, a cyan dome and the
     turning gilt globe) and B, "Halo" (a glass tower in a 59 m ring of prices on arms and stays, over a round glass trading
-    floor). Round a small plaza with the fountain and kiosks: the shopping district south (arcaded shops, the high street,
+    floor; picked). The Halo's stays hang from steel brackets bolted to the tower and come down to lugs on the ring, each
+    end a forked socket on a pin, a turnbuckle halfway; its roof carries the Exchange's comms (a turning search radar on
+    an equipment house, a dish, a lattice mast with antennas and the red lamp, a yagi mast). Round a small plaza with the fountain and kiosks: the shopping district south (arcaded shops, the high street,
     a bazaar, quote boards with live prices), today's trade hall east, the lab dome west, the motor pool in a fenced
     compound round today's garage, and the logistics hub north: today's yard, gantry, containers and both tower cranes,
     with the Exchange's three transit pads beside it (its flights pinned there, `traffic.js` pinning a line's far end
-    too). Three streets in from the ring road; the name and HQ signs at 86 and 98 m. `tools/blender/build_meridian.py`
+    too). Three streets in from the ring road; the name and HQ signs at 90 and 102 m. `tools/blender/build_meridian.py`
     -> `src/assets/meridian.glb` (`settlements.js` buildMeridianHub stands the game's own pieces at its marks). Asset
     Row: MERIDIAN HUB A and B (PROPOSAL) under Headquarters.
 - **The pirate places, rebuilt in Blender** (docs/pirate-proposals: B for the dens and camps, A for the Hold). Scrapjaw

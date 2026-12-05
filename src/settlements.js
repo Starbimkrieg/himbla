@@ -1227,6 +1227,7 @@ export function buildMeridianHub(world, loc, draft) {
       piece.userData.spin = 0.35;
       k.dyn(piece, n.pos.x, n.pos.y, n.pos.z);
     }
+    for (const n of marks('dish')) k.dishHead(n.pos.x, n.pos.y, n.pos.z, n.data.rim, 'meridian', { az: n.data.az || 0, el: n.data.el ?? -0.5 });
     for (const n of marks('blinker')) k.blinker(n.pos.x, n.pos.y, n.pos.z, 0xff2a4a, n.data.r || 0.5);
     for (const n of marks('sign')) {
       const d = n.data, ry = d.yaw || 0;

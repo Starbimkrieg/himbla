@@ -937,7 +937,7 @@ def centre_b():
         with at(0, 0, k * PI / 2 + PI / 4):                                       # a cyan line up each cut corner
             dc = (2 * S - c) / math.sqrt(2)
             put("cyan", 0.0, bx(-0.5, y0, dc - 0.01, 0.5, y1, dc + 0.004))
-    # the crown: a cornice, a lit band behind cream mullions, a cap, the mast and the turning globe
+    # the crown: a cornice, a lit band behind cream mullions, a cap; on the roof the Exchange's comms (roof_b)
     big = tower_plan(S + 0.5, c + 0.2)
     put("cyan", 0.06, frustum(big, big, y1, y1 + 0.8))
     S2 = S - 1.5
@@ -951,12 +951,7 @@ def centre_b():
     put("cream", 0.06, frustum(tower_plan(S2 + 0.3, c - 0.5), tower_plan(S2 + 0.3, c - 0.5), y1 + 4.2, y1 + 5.2))
     put("gold", 0.0, frustum(tower_plan(S2 + 0.305, c - 0.5), tower_plan(S2 + 0.305, c - 0.5), y1 + 4.5, y1 + 4.62))
     kbox(-S2, y1, -S2, S2, y1 + 5.2, S2)
-    ym = y1 + 5.2
-    put("steel", 0.03, cyl(0, ym + 4.6, 0, 0.35, 9.2, 8, rt=0.15))
-    with at(0, 0, 0, ym + 4.0):
-        with turning("spin"):
-            globe(1.8, 0.08)
-    blinker(ym + 9.6, 0.5)
+    roof_b(y1 + 5.2, S2 + 0.3, c - 0.5)
     # the halo: two girders, the navy web inside, the ticker outside; eight arms and eight stays
     yb, yt = 19.3, 24.0
     put("navy", 0.06, sector([(28.6, yb), (29.6, yb), (29.6, yb + 0.9), (28.6, yb + 0.9)], 0, TAU, 72))
@@ -971,8 +966,95 @@ def centre_b():
         with at(0, 0, a):
             put("cream", 0.04, frustum([(-0.45, d - 0.3), (0.45, d - 0.3), (0.35, 28.9), (-0.35, 28.9)],
                                        [(-0.45, d - 0.3), (0.45, d - 0.3), (0.35, 28.9), (-0.35, 28.9)], yb - 0.6, yb + 0.9))
-            put("dark", 0.0, strut((0, 40.0, d - 0.15), (0, yt + 0.7, 29.1), 0.12, 6))
+            stay_b(d, yt + 0.9)
             kbox(-0.45, yb - 0.6, d, 0.45, yb + 0.9, 28.9)
+
+
+def stay_b(d, yg):
+    """one of the Halo's stays, in its arm's frame (+z out): from a bracket bolted to the tower's floor band (the face at z d,
+    y 40.4) down to a lug on the ring's top girder (its top at yg, the stay's pin at radius 29.1). Each end a forked socket
+    on a pin between two cheek plates; a turnbuckle halfway"""
+    yp = 40.4
+    put("steel", 0.02, bx(-0.7, yp - 0.6, d - 0.02, 0.7, yp + 0.6, d + 0.12))                # the bracket's plate
+    for x in (-0.5, 0.5):
+        for y in (yp - 0.42, yp + 0.42):
+            put("dark", 0.0, cyl(x, y, d + 0.15, 0.07, 0.06, 6, rot=(PI / 2, 0, 0)))
+    put("steel", 0.02, bx(-0.7, yg, 28.65, 0.7, yg + 0.1, 29.55))                          # the lug's plate
+    p1, p2 = Vector((0, yp, d + 0.5)), Vector((0, yg + 0.6, 29.1))
+    for (y, z0, z1) in ((yp, d + 0.12, d + 0.8), (yg + 0.6, None, None)):
+        for sx in (-1, 1):
+            if z0 is None:
+                put("steel", 0.02, bx(sx * 0.22, yg + 0.1, 28.75, sx * 0.3, yg + 1.0, 29.45))
+            else:
+                put("steel", 0.02, bx(sx * 0.22, y - 0.4, z0, sx * 0.3, y + 0.4, z1))
+    for p in (p1, p2):
+        put("dark", 0.0, cyl(0, p.y, p.z, 0.09, 0.72, 8, rot=(0, 0, PI / 2)))                 # the pins
+    u = (p2 - p1).normalized()
+    put("dark", 0.0, strut(tuple(p1), tuple(p2), 0.1, 6))
+    for p, s in ((p1, 1), (p2, -1)):
+        put("steel", 0.02, strut(tuple(p), tuple(p + u * s * 1.0), 0.17, 8))                   # the forked sockets
+    m = (p1 + p2) / 2
+    put("steel", 0.02, strut(tuple(m - u * 0.7), tuple(m + u * 0.7), 0.15, 8))                 # the turnbuckle
+
+
+def lattice_mast(h, w=0.9, slot="alu"):
+    """a triangular lattice mast h tall, w across its legs, on a base plate; its top at y h"""
+    pts = [(math.sin(TAU * i / 3) * w * 0.58, math.cos(TAU * i / 3) * w * 0.58) for i in range(3)]
+    put("dark", 0.02, cyl(0, 0.1, 0, w * 0.9, 0.2, 8))
+    for x, z in pts:
+        put(slot, 0.02, strut((x, 0.2, z), (x, h, z), 0.06, 5))
+    n = max(2, int(h / 1.5))
+    for j in range(n + 1):
+        y = 0.2 + (h - 0.2) * j / n
+        for i in range(3):
+            a, b = pts[i], pts[(i + 1) % 3]
+            put(slot, 0.0, strut((a[0], y, a[1]), (b[0], y, b[1]), 0.035, 4))
+            if j < n:
+                y2 = 0.2 + (h - 0.2) * (j + 1) / n
+                put(slot, 0.0, strut((a[0], y, a[1]), (b[0], y2, b[1]), 0.03, 4))
+    put("dark", 0.02, cyl(0, h + 0.1, 0, w * 0.62, 0.2, 8))
+    kcyl(0, 0, w * 0.6, 0, h)
+
+
+def roof_b(y, S, c):
+    """the Halo's roof, its top at y inside its plan (S, c): a railing round the deck; in the middle an equipment house with
+    the search radar turning on it (a `spin` mark); a dish toward +x+z (the game's dish head: a `dish` mark); a tall lattice
+    mast with whips, panel antennas and the red lamp toward -x-z; a short one with a yagi toward +x-z"""
+    edge = tower_plan(S - 0.5, c)
+    rail("alu", [(x, y, z) for x, z in edge + edge[:1]], h=1.1, r=0.05, every=2.0)
+    put("cream", 0.05, bx(-2.2, y, -2.2, 2.2, y + 3.4, 2.2))                                    # the equipment house
+    put("cyan", 0.02, bx(-2.25, y + 3.0, -2.25, 2.25, y + 3.4, 2.25))
+    put("dark", 0.0, bx(-0.6, y, 2.2, 0.6, y + 2.1, 2.21))
+    put("lamp", 0.0, bx(-0.3, y + 2.2, 2.2, 0.3, y + 2.3, 2.3))
+    for x in (-1.4, 1.4):
+        put("alu", 0.0, bx(x - 0.5, y + 0.8, -2.21, x + 0.5, y + 1.8, -2.2))                  # louvres
+    kbox(-2.2, y, -2.2, 2.2, y + 3.4, 2.2)
+    with at(0, 0, 0, y + 3.4):
+        with turning("spin"):
+            _radar(8.0, "cyan")
+    with at(5.2, 5.2, 0, y):                                                                   # the dish's plinth
+        put("dark", 0.03, cyl(0, 0.6, 0, 0.9, 1.2, 10, rt=0.7))
+        kcyl(0, 0, 0.9, 0, 1.2)
+        if BUILD[0]:
+            mark("dish", 1.2, rim=2.8, az=round(-3 * PI / 4 + _yaw(), 4), el=-0.6)   # (az in the site frame)
+        else:
+            put("light", 0.04, ball(0, 3.2, 0, 2.4, 14, 6, (1, 0.35, 1)))
+    with at(-5.4, -5.4, 0, y):
+        lattice_mast(10.0)
+        for i in range(3):                                                                    # panel antennas, on the legs
+            a = TAU * i / 3
+            with at(math.sin(a) * 0.9 * 0.58, math.cos(a) * 0.9 * 0.58, a):
+                put("light", 0.02, bx(-0.22, 7.2, 0.02, 0.22, 8.8, 0.2))
+        for x, z, hw in ((0.0, 0.0, 3.0), (0.3, 0.2, 1.8)):                                     # whips
+            put("dark", 0.0, strut((x, 10.2, z), (x, 10.2 + hw, z), 0.03, 4))
+        blinker(13.6, 0.4)
+    with at(5.4, -5.4, 0, y):
+        lattice_mast(5.0)
+        put("dark", 0.0, strut((0, 5.4, -1.6), (0, 5.4, 1.6), 0.04, 4))                       # a yagi
+        for k in range(6):
+            put("dark", 0.0, strut((-0.5 + 0.03 * k, 5.4, -1.4 + k * 0.55), (0.5 - 0.03 * k, 5.4, -1.4 + k * 0.55), 0.02, 4))
+        put("dark", 0.0, strut((0, 5.2, 0), (0, 5.4, 0), 0.05, 4))
+        blinker(5.6, 0.25)
 
 
 # ---- the site's own pieces ----

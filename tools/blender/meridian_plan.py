@@ -523,7 +523,7 @@ def quarters():
 HUB_PLAZA = 50.0
 HUB_DOOR = 135.0                      # the centrepiece's +z door (its other three at 45, 225 and 315 degrees)
 HUB_STREETS = ((90.0, False), (180.0, True), (338.0, True))   # (angle, lamps along it)
-HUB_SPRITES = (86.0, 98.0)
+HUB_SPRITES = (90.0, 102.0)
 YARD = (28.0, -90.0)
 FOUNTAIN_AT = polar(37.5, 122.0)
 LEADER_H = (-9.5, 30.5)               # at the foot of the +z door, in the centrepiece's frame
@@ -549,7 +549,7 @@ def centre_hub(d):
     with at(0, 0, outward(HUB_DOOR)):
         (centre_a if d == "a" else centre_b)()
     foot("centre", circ(25.3 if d == "a" else 22.4, 24))
-    TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 58.6 if d == "a" else 76.5))
+    TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 58.6 if d == "a" else 81.2))
 
 
 def hub_street(d, lamps):
@@ -586,7 +586,7 @@ def hub(site=True, centre=None):
     if not site:
         return
     if not centre:
-        TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 76.5))
+        TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 81.2))
     # the plaza: paving, the fountain, the kiosks round it, flags at the high street's mouth, lamps and benches
     plaza_round(20.0, HUB_PLAZA)
     with at(0, 0):
