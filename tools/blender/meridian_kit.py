@@ -574,3 +574,200 @@ def plaza_b(r=12.0):
         a = TAU * (i + 0.5) / 8
         put("alu", 0.01, cyl(math.cos(a) * (r - 0.9), 0.25 + 0.45, math.sin(a) * (r - 0.9), 0.18, 0.9, 8))
         put("lamp", 0.0, cyl(math.cos(a) * (r - 0.9), 0.25 + 0.95, math.sin(a) * (r - 0.9), 0.2, 0.1, 8))
+
+
+# =====================================================================================================================
+# THE MARKET AND THE PORT (both drafts; the layouts of docs/meridian-proposals/layouts.md): shop terraces with an arcade,
+# kiosks with a small ticker, quote boards, market stalls (kepler_kit's), warehouses, the plaza round the tower, streets.
+
+MER_HEX2 = {
+    # the traders' own colours, one per shop: on its awning or canopy fascia and its board's lettering
+    "shopc": 0xFF6B6B, "shopm": 0x5FD3A0, "shopv": 0xA98BFF, "shopo": 0xFF9F1C,
+    "road": 0x55516A,      # the streets in the drafts (in the game the traffic's own road surface)
+}
+HEX.update(MER_HEX2)
+SLOT_COLORS.update({k: S(v) for k, v in MER_HEX2.items()})
+SHOP_ACC = ["cyan", "shopc", "gold", "shopm", "shopv", "shopo"]
+UNIT_W, UNIT_D, ARCADE = 9.0, 12.0, 3.0
+
+
+def unit(acc, w=UNIT_W, d=UNIT_D, left_post=True, right_post=True):
+    """a shop unit of a terrace, w wide, d deep behind its front (z 0): two storeys, a lit glazed shopfront and its door
+    under the arcade's canopy (ARCADE out, on posts), the trader's board over the door, an office floor with a window
+    band, a parapet with a cyan line"""
+    H1, H2 = 4.6, 8.2
+    put("cream", 0.07, bx(-w / 2, 0, -d, w / 2, H2, 0))
+    put("stone", 0.04, bx(-w / 2 - 0.05, H2, -d - 0.05, w / 2 + 0.05, H2 + 0.6, 0.05))
+    put("cyan", 0.0, bx(-w / 2 - 0.05, H2 + 0.22, 0.05, w / 2 + 0.05, H2 + 0.38, 0.055))
+    kbox(-w / 2, 0, -d, w / 2, H2 + 0.6, 0)
+    put("shop", 0.0, bx(-w / 2 + 0.6, 0.3, -0.01, w / 2 - 0.6, H1 - 1.0, 0.005))
+    for k in range(4):
+        x = -w / 2 + 0.6 + (w - 1.2) * k / 3
+        put("alu", 0.0, bx(x - 0.07, 0.3, 0.0, x + 0.07, H1 - 1.0, 0.06))
+    put("dark", 0.0, bx(-0.75, 0.0, 0.0, 0.75, 2.6, 0.07))
+    put("pane", 0.0, bx(-0.6, 0.05, 0.07, 0.6, 2.5, 0.075))
+    put("board", 0.02, bx(-w / 2 + 0.9, H1 - 0.9, 0.0, w / 2 - 0.9, H1 - 0.15, 0.1))
+    for i in range(7):
+        x0 = -w / 2 + 1.3 + i * (w - 2.6) / 7
+        put(acc, 0.0, bx(x0, H1 - 0.68, 0.1, x0 + (w - 2.6) / 7 * 0.7, H1 - 0.37, 0.105))
+    put("pane", 0.0, bx(-w / 2 + 0.5, H1 + 0.7, -0.01, w / 2 - 0.5, H2 - 0.8, 0.005))
+    for k in range(1, 4):
+        x = -w / 2 + w * k / 4
+        put("stone", 0.0, bx(x - 0.12, H1 + 0.7, 0.0, x + 0.12, H2 - 0.8, 0.18))
+    # the arcade: a canopy slab on posts, the trader's colour on its fascia, a lamp under it
+    put("stone", 0.04, bx(-w / 2, H1, 0, w / 2, H1 + 0.35, ARCADE))
+    put(acc, 0.0, bx(-w / 2, H1, ARCADE, w / 2, H1 + 0.35, ARCADE + 0.006))
+    kbox(-w / 2, H1, 0, w / 2, H1 + 0.35, ARCADE)
+    for sx, on in ((-1, left_post), (1, right_post)):
+        if on:
+            put("alu", 0.02, cyl(sx * (w / 2 - 0.25), H1 / 2, ARCADE - 0.3, 0.14, H1, 8))
+            kcyl(sx * (w / 2 - 0.25), ARCADE - 0.3, 0.14, 0, H1)
+    put("lamp", 0.0, bx(-1.2, H1 - 0.06, 1.2, 1.2, H1, 1.8))
+    put("pave2", 0.0, bx(-w / 2, 0, 0, w / 2, 0.1, ARCADE))                         # the arcade's floor
+    put("alu", 0.03, bx(w / 2 - 2.6, H2 + 0.6, -d + 1.5, w / 2 - 1.0, H2 + 1.6, -d + 3.5))   # a roof unit
+
+
+def terrace(n, seed=0, gap_every=0, gap=4.0):
+    """n units side by side along x, centred, fronts at z 0 (a passage `gap` wide after every `gap_every` units); returns
+    its length"""
+    xs, x = [], 0.0
+    for i in range(n):
+        xs.append(x)
+        x += UNIT_W + (gap if gap_every and (i + 1) % gap_every == 0 and i < n - 1 else 0.0)
+    L = xs[-1] + UNIT_W
+    for i, x0 in enumerate(xs):
+        joined_l = i > 0 and abs(xs[i - 1] + UNIT_W - x0) < 0.01
+        with at(x0 - L / 2 + UNIT_W / 2, 0):
+            unit(SHOP_ACC[(i + seed) % len(SHOP_ACC)], left_post=not joined_l)
+    return L
+
+
+def crescent(r, a0, a1, seed=0, per=3, gap=4.0):
+    """shop units round an arc, their fronts on radius r facing its middle, from angle a0 to a1 (radians, x = cos, z = sin),
+    a passage `gap` wide after every `per`; the run centred in the arc. Returns [(angle, half-width)] of each group"""
+    step, gstep = UNIT_W / r, gap / r
+    sizes, used = [], -gstep
+    while True:                                                     # whole groups while they fit, then a shorter one
+        k = per
+        while k and used + gstep + k * step > (a1 - a0) + 1e-6:
+            k -= 1
+        if not k:
+            break
+        sizes.append(k)
+        used += gstep + k * step
+        if k < per:
+            break
+    a, groups, i = a0 + ((a1 - a0) - used) / 2, [], 0
+    for k in sizes:
+        g0 = a
+        for _ in range(k):
+            th = a + step / 2
+            with at(math.cos(th) * r, math.sin(th) * r, face_frame(th + PI)):
+                unit(SHOP_ACC[(i + seed) % len(SHOP_ACC)])
+            a += step
+            i += 1
+        groups.append(((g0 + a) / 2, (a - g0) / 2))
+        a += gstep
+    return groups
+
+
+def kiosk(acc):
+    """a round kiosk: glazed counter, a small ticker under a conical canopy in the trader's colour"""
+    put("concrete", 0.02, cyl(0, 0.1, 0, 2.6, 0.2, 16))
+    put("stone", 0.05, cyl(0, 1.6, 0, 1.9, 2.8, 16))
+    put("shop", 0.0, sector([(1.9, 0.9), (1.905, 0.9), (1.905, 2.1), (1.9, 2.1)], 0.6, TAU - 0.6, 14))
+    ticker_drum(1.95, 2.4, 0.6, seg=24)
+    put(acc, 0.04, cyl(0, 3.3, 0, 3.0, 0.5, 16, rt=1.4))
+    put("gold", 0.01, ball(0, 3.75, 0, 0.3, 8, 6))
+    kcyl(0, 0, 1.9, 0, 3.0)
+
+
+def quote_board(w=9.0, h=10.0):
+    """the day's quotes on two posts, both faces (canvas in the game: a `quotes` mark); here navy with lit rows"""
+    for sx in (-1, 1):
+        put("concrete", 0.02, bx(sx * w * 0.35 - 0.5, 0, -0.5, sx * w * 0.35 + 0.5, 0.4, 0.5))
+        put("steel", 0.03, bx(sx * w * 0.35 - 0.2, 0.4, -0.2, sx * w * 0.35 + 0.2, h - 4.2, 0.2))
+        kbox(sx * w * 0.35 - 0.2, 0, -0.2, sx * w * 0.35 + 0.2, h - 4.2, 0.2)
+    put("navy", 0.05, bx(-w / 2, h - 4.2, -0.3, w / 2, h, 0.3))
+    put("cyan", 0.02, bx(-w / 2 - 0.1, h, -0.35, w / 2 + 0.1, h + 0.3, 0.35))
+    kbox(-w / 2, h - 4.2, -0.3, w / 2, h + 0.3, 0.3)
+    if BUILD[0]:
+        mark("quotes", h - 4.2, w=w, h=4.2)
+        return
+    for s in (1, -1):
+        for row in range(4):
+            y = h - 3.7 + row * 0.85
+            for c in range(6):
+                x0 = -w / 2 + 0.5 + c * (w - 1.0) / 6
+                put("ticker" if (row + c) % 3 else "cyan_lit", 0.0, bx(x0, y, s * 0.3, x0 + (w - 1.0) / 6 * 0.8, y + 0.5, s * 0.305))
+
+
+def warehouse_m(w=24.0, d=16.0, h=8.0, trim="cyan", lit=False):
+    """a warehouse, w along x, d deep, doors toward +z: panelled walls, a north-light roof (teeth across x, glazed on
+    their upright faces), two striped roll-up doors (lit: one open on a lit inside, a wholesale hall), a dock"""
+    put("light", 0.12, bx(-w / 2, 0, -d / 2, w / 2, h, d / 2))
+    kbox(-w / 2, 0, -d / 2, w / 2, h, d / 2)
+    for i in range(1, 8):
+        x = -w / 2 + w * i / 8
+        for z in (-d / 2 - 0.005, d / 2):
+            put("panel", 0.0, bx(x - 0.15, 0, z, x + 0.15, h, z + 0.005))
+    band(rect(-w / 2, -d / 2, w / 2, d / 2), rect(-w / 2, -d / 2, w / 2, d / 2), h - 1.0, h - 0.6, trim, t=0.01)
+    teeth = max(3, round(w / 6))
+    tw, rise = w / teeth, 2.4
+    for i in range(teeth):
+        x0 = -w / 2 + i * tw
+        put("roof", 0.06, xf(extrude([(x0, 0.0), (x0 + tw, rise), (x0 + tw, 0.0)], d, "z"), (0, h, 0)))
+        put("pane", 0.0, bx(x0 + tw - 0.004, h + 0.3, -d / 2 + 0.8, x0 + tw + 0.01, h + rise - 0.3, d / 2 - 0.8))
+    kbox(-w / 2, h, -d / 2, w / 2, h + rise, d / 2)
+    for i, s in enumerate((-1, 1)):
+        x = s * w * 0.22
+        if lit and i == 0:
+            put("shop", 0.0, bx(x - w * 0.14, 0, d / 2 - 0.01, x + w * 0.14, h * 0.62, d / 2 + 0.005))
+        else:
+            put("panel", 0.03, bx(x - w * 0.14, 0, d / 2 - 0.1, x + w * 0.14, h * 0.62, d / 2 + 0.15))
+            for j in range(1, 6):
+                put("dark", 0.0, bx(x - w * 0.14, h * 0.62 * j / 6, d / 2 + 0.15, x + w * 0.14, h * 0.62 * j / 6 + 0.1, d / 2 + 0.155))
+        put("hazard", 0.0, bx(x - w * 0.15, h * 0.62, d / 2, x + w * 0.15, h * 0.62 + 0.35, d / 2 + 0.2))
+        put("dark", 0.02, bx(x - 0.4, h * 0.62 + 0.6, d / 2, x + 0.4, h * 0.62 + 1.0, d / 2 + 0.4))
+        put("lamp", 0.0, bx(x - 0.32, h * 0.62 + 0.55, d / 2 + 0.05, x + 0.32, h * 0.62 + 0.6, d / 2 + 0.35))
+    put("concrete", 0.04, bx(-w * 0.43, 0, d / 2, w * 0.43, 1.1, d / 2 + 3.0))
+    kbox(-w * 0.43, 0, d / 2, w * 0.43, 1.1, d / 2 + 3.0)
+    for i in range(-4, 5):
+        put("hazard" if i % 2 else "dark", 0.0, bx(i * 1.6 - 0.4, 1.1, d / 2 + 2.9, i * 1.6 + 0.4, 1.105, d / 2 + 3.0))
+
+
+def plaza_round(r_in, r_out):
+    """the plaza round the tower: paving from r_in to r_out, rings of a lighter stone every 8 m, gilt meridian lines out
+    from the tower, a cyan rim (flat: paint on the ground)"""
+    put("pave2", 0.0, sector([(r_in, 0.0), (r_out, 0.0), (r_out, 0.06), (r_in, 0.06)], 0, TAU, 72))
+    r = r_in + 6.0
+    while r < r_out - 2.0:
+        put("light", 0.0, sector([(r, 0.06), (r + 1.2, 0.06), (r + 1.2, 0.065), (r, 0.065)], 0, TAU, 72))
+        r += 8.0
+    for i in range(24):
+        with at(0, 0, TAU * i / 24):
+            put("gold", 0.0, bx(-0.1, 0.06, r_in + 1.0, 0.1, 0.066, r_out - 1.0))
+    put("cyan", 0.0, sector([(r_out - 0.6, 0.06), (r_out, 0.06), (r_out, 0.068), (r_out - 0.6, 0.068)], 0, TAU, 72))
+
+
+def plaza_square(h, c, r_in):
+    """the plaza round the tower: a square of paving 2h across with its corners cut by c, rings of a lighter stone round
+    the tower, gilt lines out along the diagonals and the axes, a cyan rim"""
+    pts = [(h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c), (-h + c, -h), (h - c, -h)]
+    put("pave2", 0.0, frustum(pts, pts, 0.0, 0.06))
+    for r in (r_in + 5.0, r_in + 13.0):
+        put("light", 0.0, sector([(r, 0.06), (r + 1.2, 0.06), (r + 1.2, 0.065), (r, 0.065)], 0, TAU, 64))
+    for i in range(8):
+        with at(0, 0, TAU * i / 8):
+            put("gold", 0.0, bx(-0.1, 0.06, r_in + 1.0, 0.1, 0.066, (h - 1.0) if i % 2 == 0 else (2 * h - c) / math.sqrt(2) - 1.0))
+    band(pts, pts, 0.0, 0.07, "cyan", t=0.3)
+
+
+def street(L, w=14.0, z0=0.0):
+    """a street from z0 out to z0 + L along +z, w wide (in the game the traffic's own road surface, loc.paved), with a
+    dashed centre line; flat"""
+    put("road", 0.0, bx(-w / 2, 0.0, z0, w / 2, 0.05, z0 + L))
+    z = z0 + 2.0
+    while z < z0 + L - 3.0:
+        put("light", 0.0, bx(-0.12, 0.05, z, 0.12, 0.055, z + 3.0))
+        z += 7.0

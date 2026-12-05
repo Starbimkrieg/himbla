@@ -4,7 +4,8 @@
 #
 #   MOONRUNNER_REPO=<repo> blender -b --factory-startup --python tools/blender/proposals/preview_meridian.py -- [target ...]
 #
-# Targets: a_exchange a_pieces b_exchange b_pieces (default: all). PREVIEW_OUT, PREVIEW_W / _H / _SAMPLES and PREVIEW_VIEWS
+# Targets: a_exchange a_pieces b_exchange b_pieces, and the two new layouts (docs/meridian-proposals/layouts.md, drawn
+# with draft A's pieces) layout_ring layout_quarters (default: all). PREVIEW_OUT, PREVIEW_W / _H / _SAMPLES and PREVIEW_VIEWS
 # as preview_kepler.py.
 
 import os, sys
@@ -36,10 +37,30 @@ PIECES = {
     "gate": orbit(74, 6, 52, (-70, 9, 40), 35),
     "plaza": orbit(80, 24, 40, (70, 1, 40), 35),
 }
+import math
+P_ = lambda r, d, y=0.0: (math.cos(math.radians(d)) * r, y, math.sin(math.radians(d)) * r)
+RING = {
+    "plan": orbit(270, 89, 440, (0, 0, 0), 40),
+    "aerial": orbit(40, 30, 330, (0, 4, 0), 40),
+    "port": orbit(232, 28, 270, (-20, 4, -40), 40),
+    "street": (P_(158, 56.5, 3.0), (0, 24, 0), 30),
+    "plaza": (P_(48, 205, 2.2), (0, 16, 0), 24),
+    "arcade": (P_(51, 352, 2.0), P_(63, 32, 3.4), 30),
+}
+QUARTERS = {
+    "plan": orbit(270, 89, 440, (0, 0, 0), 40),
+    "aerial": orbit(40, 30, 330, (0, 4, 0), 40),
+    "port": orbit(232, 28, 270, (-40, 4, -50), 40),
+    "street": ((3.0, 3.0, 158.0), (0, 24, 0), 30),
+    "plaza": ((44.0, 2.2, -12.0), (-8, 16, 6), 24),
+    "arcade": ((7.5, 2.0, 60.0), (10.5, 3.4, 100.0), 30),
+}
 S = "meridian.py"
 TARGETS = {}
 for d in ("a", "b"):
-    TARGETS[f"{d}_exchange"] = (S, {"MER_DRAFT": d, "MER_SET": "exchange"}, EXCHANGE)
+    TARGETS[f"{d}_exchange"] = (S, {"MER_DRAFT": d, "MER_SET": "exchange", "MER_LAYOUT": "bourse"}, EXCHANGE)
     TARGETS[f"{d}_pieces"] = (S, {"MER_DRAFT": d, "MER_SET": "pieces"}, PIECES)
+TARGETS["layout_ring"] = (S, {"MER_DRAFT": "a", "MER_SET": "exchange", "MER_LAYOUT": "ring"}, RING)
+TARGETS["layout_quarters"] = (S, {"MER_DRAFT": "a", "MER_SET": "exchange", "MER_LAYOUT": "quarters"}, QUARTERS)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 G["run"](TARGETS, [a for a in ARGS if a in TARGETS] or list(TARGETS))

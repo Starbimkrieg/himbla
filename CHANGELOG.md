@@ -17,6 +17,15 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
   plaza paved with gilt meridian lines). Both keep every spot the plan fixes (the leader's, the lamps, the fountain, the
   avenue, the sprites over the origin) and check the layout as they're built. The kit is `tools/blender/meridian_kit.py`,
   the plan `meridian_plan.py`, the Exchange `tools/blender/proposals/meridian.py` and the renders `preview_meridian.py`.
+  - **Two new layouts** (docs/meridian-proposals/layouts.md), asked for in place of today's gate-and-avenue plan: the
+    tower and its ticker at the middle on a plaza all round it, streets in from the ring road on every side, more of a
+    market, and the port in a quarter of its own round the garage. 1, "Market Ring": a round plaza ringed by crescents of
+    arcaded shops with passages through, three streets on the diagonals, the trade hall, lab dome, a bazaar of stalls and
+    wholesale warehouses beyond. 2, "Four Quarters": a square plaza with four high streets lined with arcaded shops, the
+    tower's door turned to the plaza's corner so no street runs at it, the quarters between them the hall, the dome, the
+    bazaar and the port. New kit pieces for both: shop units (straight terraces or curved crescents), kiosks with small
+    tickers, quote boards, warehouses, the plaza's paving and the streets. Both pass the layout check; both would need
+    the name and HQ sprites raised over the tower (82 and 94 m).
 - **The pirate places, rebuilt in Blender** (docs/pirate-proposals: B for the dens and camps, A for the Hold). Scrapjaw
   Gulch, Blackrock Den, Gloom Harbor, Rustmoon Hold and the camps on the dark side are now `tools/blender/build_pirate.py`
   -> `src/assets/pirate.glb` (92,130 triangles, 1.4 MB compressed), each place whole on the plan

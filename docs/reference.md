@@ -619,9 +619,12 @@ tools/
     pirate_plan.py         the pirate places' plan: a den, the Hold's ring, a camp, the pieces, and the layout check
                               (build_pirate.py and proposals/pirate_den.py)
     meridian_kit.py        the Meridian Exchange's kit in two drafts (docs/meridian-proposals): A "Bourse", B "Spire"
-                              (tower, trade hall, gate, plaza, banners); on military_kit.py's frame and helpers
-    meridian_plan.py       the Exchange's plan (layout A of docs/meridian-layouts.md): the whole Exchange with stand-ins for
-                              what is already Blender, the pieces, and the layout check (proposals/meridian.py)
+                              (tower, trade hall, gate, plaza, banners), and the market and port pieces both share (shop
+                              units, terraces and crescents, kiosks, quote boards, warehouses, plaza paving, streets); on
+                              military_kit.py's frame and helpers
+    meridian_plan.py       the Exchange's plans: layout A of docs/meridian-layouts.md (today's) and the two new layouts of
+                              docs/meridian-proposals/layouts.md (Market Ring, Four Quarters), with stand-ins for what is
+                              already Blender, the pieces, and the layout check (proposals/meridian.py)
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
@@ -645,8 +648,9 @@ tools/
                            ../pirate_kit.py): pirate_den.py (a den, Rustmoon Hold, a camp or the pieces of draft A or B, on
                            ../pirate_plan.py; each set prints its layout check), preview_pirate.py (renders them); the Meridian
                            Exchange's drafts (docs/meridian-proposals, on ../meridian_kit.py): meridian.py (the whole
-                           Exchange or the pieces of draft A or B, on ../meridian_plan.py; the Exchange prints its layout
-                           check), preview_meridian.py (renders them)
+                           Exchange on today's layout or a new one, MER_LAYOUT=bourse|ring|quarters, or the pieces of draft
+                           A or B, on ../meridian_plan.py; the Exchange prints its layout check), preview_meridian.py
+                           (renders them)
 ```
 
 **Blender models:** each builder runs in Blender's Scripting tab or headless (`tools/setup-blender.sh` installs

@@ -105,6 +105,8 @@ and the plaza as floors).
 
 ## To decide
 
+**The layout comes first:** two new layouts with the tower at the middle are in [layouts.md](layouts.md).
+
 1. **Which draft,** or a mix (say B's tower with A's hall), as for the dens.
 2. **The ticker's place in B.** It moves from 17 m up (today, and A) to the trading floor's parapet, about 10 m up and a
    little wider. The game's ticker takes its height and radius from the model, so it's a free choice.
