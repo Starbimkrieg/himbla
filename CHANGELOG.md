@@ -5,6 +5,23 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The Helium-3 Exchange, a proposal in the game** (docs/helium-proposals; `?helium=a` or `?helium=b`, today's Exchange
+  without it). The strip-mine rebuilt in Blender as a Meridian works, more industrial and in Meridian's colours, round an
+  office that stands off to the side of the drive in. In the north-west a bucket-wheel excavator (its wheel turning) bites
+  the toe of the bank, its ore riding a conveyor up to the crusher house; north the refinery hall, two stacks, ore silos and a
+  radiator field; north-east the cold boxes and the derrick (its drill pumping); east four Horton spheres on pipe racks to
+  the filling shed and its canister racks; south-east the container yard under a tower crane; south the transit pads (the
+  Exchange's lines pinned to them); a substation in the middle. Two roads in from the ring: the haul road to the shed and
+  yard, the drive to a plaza with a great He-3 canister. The office in two drafts: A, "Ledger" (a slab of ten glass floors
+  on a glazed podium, the live prices up its end, a glazed boardroom cantilevered over the drive, the name on its roof,
+  about 62 m) and B, "Holder" (a round glass tower in a gas holder's frame of cyan columns and navy rings, the live ticker
+  round the frame, a great He-3 sphere on top, about 74 m). `tools/blender/build_helium.py` (`helium_kit.py`,
+  `helium_plan.py`, whose layout check passes) -> `src/assets/helium.glb`; `settlements.js` buildHeliumHub stands the
+  game's tower crane, crates, pads, lamps, masts and flags at its marks. Asset Row: HELIUM-3 A and B (PROPOSAL) under
+  Science.
+- **Quote boards face their board** (`meridian_kit.py` quote_board): the canvas faces were drawn facing +z whatever way the
+  board turned; the mark now carries its yaw. A tall board shows more rows and fits its lettering to its width
+  (`settlements.js` quoteBoard).
 - **The Meridian Exchange is the hub round the Halo** (docs/meridian-proposals/hub.md). The proposal below is now the
   Exchange for everyone: `world.js` buildTrade always builds `settlements.js` buildMeridianHub, and the code-built
   Exchange (`buildMeridian`: the stepped tower, gate arch, avenue and plaza) is gone, as are the `?meridian=` switch and

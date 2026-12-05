@@ -328,7 +328,7 @@ Touch it (90 s cooldown) for **Time Dilation**, **Echo Followers** (holograms th
 
 - **Cheat menu:** hold `=` and `` ` `` together in play: credits, map reveal, reputation, teleport, god mode,
   unlocks, spawns, mutations, reset.
-- **Asset Row:** F8 → Full cheat menu → Teleport → ASSET ROW. A showroom of every asset (244 in 26 sections) with
+- **Asset Row:** F8 → Full cheat menu → Teleport → ASSET ROW. A showroom of every asset (246 in 26 sections) with
   terminals to jump between sections. Nothing there is saved. The catalogue is `src/assetRowItems/` (format at the
   top of its `index.js`).
 - **F3** overlay and the free cam (`src/freecam.js`).
@@ -445,7 +445,9 @@ src/
   settlements.js   detailed settlements and landmarks; the Kepler towns laid out from keplerLayout.js with kepler.glb's
                    pieces (buildTown, keplerPiece, keplerDome, keplerHall, keplerTunnel); the military bases from
                    military.glb (dressMilitary); the pirate dens, Rustmoon Hold and the camps from pirate.glb
-                   (buildDen, buildPirateCamp; a den turned per den by locations.js DEN_YAW, denSpot)
+                   (buildDen, buildPirateCamp; a den turned per den by locations.js DEN_YAW, denSpot); the Meridian
+                   Exchange from meridian.glb (buildMeridianHub); PROPOSAL: the Helium-3 Exchange from helium.glb with
+                   ?helium=a|b (buildHeliumHub; docs/helium-proposals)
   market.js        Meridian stock market for the ticker
   traffic.js       pads, flights, passengers, roads, land-trains, cars; roads inside a place (loc.inner: the ILMB's inner
                    ring and gate roads, driven by cars and buggies) and its own traffic
@@ -474,6 +476,7 @@ src/
     gantry.glb       container gantry and box container
     garage.glb       Meridian motor-pool garages (colliders as pivots)
     meridian.glb     the Meridian Exchange: its site and the Halo (docs/meridian-proposals/hub.md)
+    helium.glb       PROPOSAL: the Helium-3 Exchange's works and its office in two drafts (?helium=a|b; docs/helium-proposals)
     power.glb        ILMB Power Block, the D-He3 fusion plant (colliders and lamps as pivots)
     habitat.glb      ILMB Kepler Habitat, the Orrery ring (colliders and the turning orbit ring as pivots)
     hydroponics.glb, labs.glb, hangar.glb, relay.glb  the ILMB's other wings: Hydroponics, Meridian Labs, Vostok Hangar,
@@ -630,6 +633,13 @@ tools/
                               docs/meridian-proposals/layouts.md (Market Ring, Four Quarters), the hub (hub.md;
                               build_meridian.py: the game's), with stand-ins for what is already Blender, the pieces, and the layout check
                               (proposals/meridian.py)
+    build_helium.py        -> helium.glb, PROPOSAL: the Helium-3 Exchange (docs/helium-proposals): its works and the office in
+                              two drafts, with marks where the game stands its own pieces (settlements.js buildHeliumHub)
+    helium_kit.py          the Helium-3 Exchange's kit, on meridian_kit.py's: the bank, the bucket-wheel excavator, the ore
+                              conveyor, crusher, refinery, stacks, silos, cold boxes, radiators, substation, derrick, Horton
+                              spheres, pipe racks, filling shed, canister racks, the plaza and monument; the office A "Ledger",
+                              B "Holder"
+    helium_plan.py         the Helium-3 Exchange's plan (where each piece stands) and its layout check
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model

@@ -57,6 +57,7 @@ const GLB = {
   military: () => import('./assets/military.glb?inline'),
   pirate: () => import('./assets/pirate.glb?inline'),
   meridian: () => import('./assets/meridian.glb?inline'),
+  helium: () => import('./assets/helium.glb?inline'),
   hydroponics: () => import('./assets/hydroponics.glb?inline'),
   labs: () => import('./assets/labs.glb?inline'),
   hangar: () => import('./assets/hangar.glb?inline'),
@@ -1081,7 +1082,7 @@ const SHIP_TOON = { trim: 0xd8d4e8, dark: 0x2a2540, metal: 0x8a87a0, steel: 0x55
 const SHIP_FX = new Set(['plume', 'plumeCore', 'lift', 'engine', 'core', 'beacon']); // per-ship materials (they pulse)
 const FLAMES = new Set(['plume', 'plumeCore', 'lift', 'beacon']);
 export async function loadShipParts({ ships } = {}) {
-  const [gltf, sk, wr, rv, ic, ap, lt, cr, ga, di, en, bc, hc, sl, pk, cs, bj, gy, cl, dd, hl, lo, lb, wp, ska, skb, tu, pw, hb, il, fx, rk, kp, ml, pr, md, ...more] = await Promise.all(['ships', 'skimmer', 'warrig', 'rover', 'interceptor', 'apc', 'landtrain', 'crane', 'garage', 'dish', 'engine', 'briefcase', 'hovercar', 'slots', 'plinko', 'casino', 'blackjack', 'gantry', 'claw', 'duck', 'hall', 'lot', 'lightbike', 'weapons', 'skimmer_a', 'skimmer_b', 'turret', 'power', 'habitat', 'ilmb', 'fixtures', 'rocket', 'kepler', 'military', 'pirate', 'meridian', ...ILMB_WINGS, ...DOWNS_FILES, 'zlab'].map((n) => loadGlb(n, n === 'ships' ? ships : undefined)));
+  const [gltf, sk, wr, rv, ic, ap, lt, cr, ga, di, en, bc, hc, sl, pk, cs, bj, gy, cl, dd, hl, lo, lb, wp, ska, skb, tu, pw, hb, il, fx, rk, kp, ml, pr, md, he, ...more] = await Promise.all(['ships', 'skimmer', 'warrig', 'rover', 'interceptor', 'apc', 'landtrain', 'crane', 'garage', 'dish', 'engine', 'briefcase', 'hovercar', 'slots', 'plinko', 'casino', 'blackjack', 'gantry', 'claw', 'duck', 'hall', 'lot', 'lightbike', 'weapons', 'skimmer_a', 'skimmer_b', 'turret', 'power', 'habitat', 'ilmb', 'fixtures', 'rocket', 'kepler', 'military', 'pirate', 'meridian', 'helium', ...ILMB_WINGS, ...DOWNS_FILES, 'zlab'].map((n) => loadGlb(n, n === 'ships' ? ships : undefined)));
   // a root node in a loaded file (`file`.glb), or a load error
   const named = (g, file, name) => {
     const o = g.scene.getObjectByName(name);
@@ -1135,6 +1136,8 @@ export async function loadShipParts({ ships } = {}) {
   for (const o of pr.scene.children) if (o.name.startsWith('pirate_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the Meridian Exchange: its site and the Halo (tools/blender/build_meridian.py)
   for (const o of md.scene.children) if (o.name.startsWith('meridian_')) SHIP_PARTS[o.name] = bakeShip(o);
+  // the Helium-3 Exchange's works and its office in two drafts, a proposal (tools/blender/build_helium.py)
+  for (const o of he.scene.children) if (o.name.startsWith('helium_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the ILMB's other wings (tools/blender/build_<name>.py)
   ILMB_WINGS.forEach((name, i) => { SHIP_PARTS[name] = bakeShip(named(more[i], name, name)); });
   const dn = more.slice(ILMB_WINGS.length);
@@ -2012,6 +2015,21 @@ export function meridianSlot(slot) {
 export function meridianModel(name) {
   const root = SHIP_PARTS?.[`meridian_${name}`];
   if (!root) throw new Error(`meridian.glb has no meridian_${name}`);
+  return { root, cols: root.kids.filter((k) => k.role === 'col'), kids: (role) => root.kids.filter((k) => k.role === role) };
+}
+
+// ---- the Helium-3 Exchange, a proposal (build_helium.py; docs/helium-proposals) ----
+// Roots `helium_site` (the works, the drive, the plaza) and `helium_office_a` / `_b` (the office, draft A "Ledger" or
+// B "Holder"), in the place's frame (src/settlements.js buildHeliumHub). The Meridian slots and a few of its own.
+const HELIUM_TOON = { ...MERIDIAN_TOON, ore: 0x8a8296, rock: 0x6b6378, tire: 0x1d1a29, panel: 0x5b5870 };
+const HELIUM_GLOW = { ...MERIDIAN_GLOW, he3: 0x7dff6a, ticker: 0xffd23f };
+export function heliumSlot(slot) {
+  if (slot in HELIUM_GLOW) return { color: HELIUM_GLOW[slot], glow: true };
+  return { color: HELIUM_TOON[slot] ?? 0xff00ff, glow: false };
+}
+export function heliumModel(name) {
+  const root = SHIP_PARTS?.[`helium_${name}`];
+  if (!root) throw new Error(`helium.glb has no helium_${name}`);
   return { root, cols: root.kids.filter((k) => k.role === 'col'), kids: (role) => root.kids.filter((k) => k.role === role) };
 }
 

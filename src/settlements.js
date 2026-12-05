@@ -7,7 +7,7 @@ import { glow, glowShared, gradientMap } from './toon.js';
 import { patchBermMaterial } from './moonSkins.js';
 import { market, tickerText } from './market.js';
 import { casinoNode, casinoSlot, lotNode, lotSlot } from './models.js';
-import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot, meridianModel, meridianSlot } from './models.js';
+import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot, meridianModel, meridianSlot, heliumModel, heliumSlot } from './models.js';
 import { CARGO_OF, looted } from './outpostLooks.js';
 import { KEPLER_PAD, DOOR_HEX, TUNNEL, HALL_FLAGS, SHOP_SCALE, SHOP_OFF, SHOP_UNITS, TOWN_LAYOUT, keplerLayout } from './keplerLayout.js';
 import { bakeUnitRow } from './ilmbCore.js';
@@ -1113,8 +1113,8 @@ export function buildMeridianHub(world, loc) {
   }
 }
 
-// A quote board's two faces (meridian.glb `quotes` mark: the board's foot, `w` by `h`, facing its `yaw`): four stocks
-// a board, starting from the i-th, each with its price and the session's move, green up and red down.
+// A quote board's two faces (meridian.glb or helium.glb `quotes` mark: the board's foot, `w` by `h`, facing its `yaw`): four
+// stocks a board (more on a tall one), starting from the i-th, each with its price and the session's move, green up and red down.
 function quoteBoard(k, n, i) {
   const { w, h, yaw = 0 } = n.data;
   const c = document.createElement('canvas');
@@ -1124,8 +1124,8 @@ function quoteBoard(k, n, i) {
   tex.colorSpace = THREE.SRGBColorSpace;
   const paint = () => {
     g.fillStyle = '#0d1a33'; g.fillRect(0, 0, c.width, c.height);
-    const rows = 4, rh = c.height / rows, list = market.stocks;
-    g.font = pixelFont(Math.floor(rh * 0.55));
+    const rows = Math.max(4, Math.min(8, Math.round(c.height / (c.width / 4.5)))), rh = c.height / rows, list = market.stocks;
+    g.font = pixelFont(Math.floor(Math.min(rh * 0.55, c.width / 11.5)));
     g.textBaseline = 'middle';
     for (let r = 0; r < rows; r++) {
       const s = list[(i * rows + r) % list.length], y = rh * (r + 0.5);
@@ -1147,6 +1147,103 @@ function quoteBoard(k, n, i) {
   board.userData.retext = paint;
   k.dyn(board, n.pos.x, n.pos.y, n.pos.z, yaw);
   return board;
+}
+
+// =============================================================================================
+// PROPOSAL (docs/helium-proposals): the Helium-3 Exchange rebuilt as a Meridian works, built with ?helium=a ("Ledger") or
+// ?helium=b ("Holder"), the office's two drafts (world.js buildMine). helium.glb (tools/blender/build_helium.py) holds the
+// works, the drive and the plaza, and both offices, with marks where the game builds its own: the tower crane, the crates,
+// the transit pads, lamps, flood masts and flags. The bucket wheel turns, the drill pumps, ore rides the conveyor; the ticker,
+// the names and the quote boards are canvas, with the live market.
+// =============================================================================================
+const heliumMat = (slot) => slotMat(heliumSlot(slot));
+export function buildHeliumHub(world, loc, draft) {
+  const site = heliumModel('site'), office = heliumModel(`office_${draft}`);
+  const blue = 0x2ec4ff, I = new THREE.Matrix4();
+  const marks = (role) => [...site.kids(role), ...office.kids(role)];
+  const pads = [];
+  settle(world, loc, 3301, (k) => {
+    k.floorCols = true; // (the plinths, the yard's slab, the car park, the drill floor)
+    for (const M of [site, office]) {
+      k.baked(M.root, heliumMat, I);
+      bakeCols(k, M.cols);
+    }
+    // the bucket wheel turns about its axle (the pivot's x, turned by its yaw); the drill string pumps and turns
+    for (const n of marks('wheel')) {
+      const piece = part(0xffffff, (q) => q.baked(n, heliumMat, I));
+      const yaw = n.data.yaw || 0, axis = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), w = n.data.speed || 0.7;
+      piece.userData.tick = (o, dt, t) => o.quaternion.setFromAxisAngle(axis, -t * w);
+      k.dyn(piece, n.pos.x, n.pos.y, n.pos.z);
+    }
+    for (const n of marks('drill')) {
+      const piece = part(0xffffff, (q) => q.baked(n, heliumMat, I));
+      const y0 = n.pos.y, travel = n.data.travel || 9;
+      piece.userData.tick = (o, dt, t) => { o.position.y = y0 + travel * (0.5 + 0.5 * Math.sin(t * 0.5)); o.rotation.y += dt * 2.5; };
+      k.dyn(piece, n.pos.x, n.pos.y, n.pos.z);
+    }
+    for (const n of marks('belt')) oreLumps(k, n.data.pts.split(';').map((s) => s.split(',').map(Number)));
+    for (const n of marks('blinker')) k.blinker(n.pos.x, n.pos.y, n.pos.z, 0xff2a4a, n.data.r || 0.5);
+    for (const n of marks('sign')) {
+      const d = n.data;
+      k.text(d.text, n.pos.x, n.pos.y + d.h / 2, n.pos.z, d.yaw || 0, d.w * 0.94, { fg: '#2ec4ff', bg: '#0d1a33', back: false, off: 0.03 });
+    }
+    // the live prices: the Holder's ticker and the quote boards repaint as the market moves
+    const live = [];
+    for (const n of marks('ticker')) live.push(ticker(k, n.pos.x, n.pos.y, n.pos.z, n.data.r, n.data.h, tickerText(), { fg: '#ffd23f', speed: n.data.speed || 0.014 }));
+    marks('quotes').forEach((n, i) => live.push(quoteBoard(k, n, i)));
+    if (live.length) {
+      const lead = live[0], own = lead.userData.tick;
+      let seen = market.version;
+      lead.userData.tick = (o, dt, t) => {
+        if (own) own(o, dt, t);
+        market.update(t);
+        if (market.version !== seen) { seen = market.version; for (const l of live) l.userData.retext(tickerText()); }
+      };
+    }
+    const freight = (f) => f.split(',');
+    for (const n of marks('crates')) cargoStack(k, n.pos.x, n.pos.z, n.data.n, freight(n.data.f), n.data.yaw || 0, n.pos.y);
+    for (const n of marks('crane')) towerCrane(k, n.pos.x, n.pos.z, n.data.h, n.data.jib, YEL, { speed: n.data.speed, phase: n.data.phase });
+    for (const n of marks('mast')) floodMast(k, n.pos.x, n.pos.z, n.data.h || 14);
+    for (const n of marks('lamp')) k.lamp(n.pos.x, n.pos.z, n.data.h || 8);
+    for (const n of marks('street')) (loc.paved ||= []).push({ x0: n.data.x0, z0: n.data.z0, x1: n.data.x1, z1: n.data.z1, ring: true });
+    for (const n of marks('keep')) (loc.keep ||= []).push({ x: n.pos.x, z: n.pos.z, r: n.data.r });
+    for (const n of marks('pad')) pads.push(n);
+    for (const n of marks('flag')) world.flag(loc, n.pos.x, n.pos.z, [blue, 0x7dff6a, blue], n.data.h || 18);
+  });
+  // the transit pads south of the works: the Exchange's lines land on these (traffic.js buildFlights, loc.transitPads)
+  for (const n of pads) {
+    const rec = world.pad(loc, n.pos.x, n.pos.z, n.data.r, n.data.kind === 'ship' ? 0xff9f1c : blue, false);
+    rec.kind = n.data.kind;
+    (loc.transitPads ||= []).push(rec);
+  }
+}
+
+// Ore riding a conveyor: lumps along a polyline of [x, y, z] (the belt's top), in the place's frame.
+function oreLumps(k, pts, { n = 16, speed = 3, color = 0x6b6378 } = {}) {
+  const segs = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = new THREE.Vector3(...pts[i]), b = new THREE.Vector3(...pts[i + 1]), len = a.distanceTo(b);
+    segs.push({ a, b, len, s0: total });
+    total += len;
+  }
+  const lumps = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.45, 0), T(color), n);
+  lumps.castShadow = true;
+  lumps.frustumCulled = false;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  lumps.userData.tick = (o, dt, t) => {
+    for (let i = 0; i < n; i++) {
+      const s = (t * speed + (i / n) * total) % total;
+      const sg = segs.find((g2) => s < g2.s0 + g2.len) || segs[segs.length - 1];
+      p.lerpVectors(sg.a, sg.b, (s - sg.s0) / sg.len);
+      p.y += 0.35;
+      q.setFromEuler(e.set(i, i * 2.3, 0));
+      sc.setScalar(0.7 + (i % 3) * 0.2);
+      o.setMatrixAt(i, m4.compose(p, q, sc));
+    }
+    o.instanceMatrix.needsUpdate = true;
+  };
+  k.dyn(lumps, 0, 0, 0);
 }
 
 // outline-only shell for the gored shapes (draws nothing; only its ink hull shows)

@@ -1,0 +1,314 @@
+# The Helium-3 Exchange's plan (docs/helium-proposals): where the works, the drive, the plaza and the office stand, in the
+# place's frame (x east, z south; angles from +x toward +z, so 90 is south). loc.r 110, the ring road's centreline at 142
+# (loc.r + 32, traffic.js), two turrets on the defence ring at 95 m (locations.js defenseSpots), the name sign 50 m over
+# the origin (world.js).
+#
+#   north-west   the mine: the bank in two benches, the bucket-wheel excavator biting its toe
+#   north        the crusher house the ore conveyor climbs to, the refinery hall, two stacks, the radiator field
+#   north-east   the cold boxes, the derrick
+#   east         the four Horton spheres, pipe racks from the cold boxes to them and on to the filling shed
+#   south-east   the haul road in from the ring (46 degrees), the filling shed with its canister racks on one side, the
+#                container yard under the tower crane on the other
+#   south        the transit pads (the freighter's, two shuttles')
+#   south-west   the drive in from the ring (160 degrees) to the plaza with the He-3 monument; along it the office (the
+#                draft's), facing the drive, and the car park across from it
+#
+#   helium(site, office)  site: everything but the office; office "a" or "b": the draft's office at its spot
+#   check(label)          every footprint 2 m from every other (1 m from a flat or kept one), inside loc.r (pads and roads
+#                         excepted), 6 m off the turrets, nothing tall within 8 m of the name sign over the origin
+#
+# exec() it after helium_kit.py, with BUILD set (marks are written only then).
+
+import math
+from mathutils import Vector
+
+HE_R = 110.0
+HE_RING_EDGE = 135.0                   # where a road meets the ring (its centreline r 142)
+HE_TURRETS = [(math.cos(0.2 + i * PI) * 95, math.sin(0.2 + i * PI) * 95) for i in range(2)]
+HE_SPRITE = 50.0
+DRIVE, HAUL = 160.0, 46.0              # the drive (to the plaza and the office) and the haul road (to the shed and yard)
+PLAZA_AT = (30.0, 13.0)                # along the drive: its distance out, its radius
+OFFICE_AT = {"a": (34.0, 70.0), "b": (40.0, 70.0)}   # in the drive's frame (x across toward 70 degrees, z out), facing it
+BANK = (-60.0, -56.0, 20.0, 11.0)      # x, z, R, H
+EXC_D = 42.5                           # the excavator's distance from the bank's middle (toward 37 degrees)
+EXC_S = 1.35                           # the excavator's scale
+CRUSHER = (2.0, -72.0, 11.0)
+REFINERY = (32.0, -72.0)
+STACKS = ((20.0, -90.0, 32.0, 1.8), (30.0, -92.0, 26.0, 1.5))
+SILOS = (-19.0, -74.0)
+SUBSTATION = (14.0, -30.0)
+RADIATORS = ((-32.0, -90.0), (-12.0, -90.0))
+COLD = (64.0, -60.0)
+DERRICK = (66.0, -30.0)
+SPHERES = ((34.0, -4.0), (53.0, -4.0), (34.0, 15.0), (53.0, 15.0))
+RACK_A = ((52.0, -56.0), (52.0, -44.0), (43.5, -44.0), (43.5, -16.0))
+RACK_B = ((43.5, 27.0), (52.0, 27.0))
+SHED_AT = (26.0, 74.0)                 # in the haul road's frame, facing it
+RACKS_AT = ((11.5, 66.0), (11.5, 82.0))
+YARD_AT = (-22.0, 72.0)
+CRANE_AT = (-22.0, 50.0)
+HE_PADS = (("ship", 4.0, 92.0, 21.0), ("bus", -34.0, 100.0, 14.2), ("bus", 40.0, 106.0, 14.2))
+HE_MASTS = ((-40.0, -22.0), (14.0, -48.0), (80.0, -4.0), (8.0, 40.0))
+HE_STREET_W = 14.0
+FREIGHT_HE = ("meridian", "meridian", "kepler", "spacecom")
+
+FP = []                                # (name, corners [(x, z)], kind)
+TALL = []                              # (name, x, z, r, top)
+
+
+def wpt(x, z):
+    v = _M[-1] @ Vector((x, 0, z))
+    return (v.x, v.z)
+
+
+def foot(name, pts, kind="bld"):
+    FP.append((name, [wpt(x, z) for x, z in pts], kind))
+
+
+def circ(r, n=16):
+    return [(math.sin(TAU * i / n) * r, math.cos(TAU * i / n) * r) for i in range(n)]
+
+
+def polar(r, deg):
+    a = math.radians(deg)
+    return (math.cos(a) * r, math.sin(a) * r)
+
+
+def outward(deg):
+    return face_frame(math.radians(deg))
+
+
+def gm(role, y=0.0, **ex):
+    """a piece the game builds, at the current frame's origin: its mark (extras ex and the frame's turn, `yaw`)"""
+    if BUILD[0]:
+        mark(role, y, yaw=round(_yaw(), 4), **ex)
+
+
+def road(deg, z0, lamps=True):
+    """a road from z0 out to the ring along deg: the game's paved road (a `street` mark), kept clear, lamps both sides"""
+    x0, z0w = polar(z0, deg)
+    x1, z1w = polar(HE_RING_EDGE, deg)
+    if BUILD[0]:
+        mark("street", 0.0, x0=round(x0, 2), z0=round(z0w, 2), x1=round(x1, 2), z1=round(z1w, 2))
+    with at(0, 0, outward(deg)):
+        foot("road", rect(-HE_STREET_W / 2, z0, HE_STREET_W / 2, HE_RING_EDGE), "flat")
+        for z in range(int(z0) + 10, 136, 22):
+            with at(0, z):
+                gm("keep", r=8.0)
+        if lamps:
+            z = z0 + 14.0
+            while z < HE_RING_EDGE - 8:
+                for sx in (-1, 1):
+                    with at(sx * 9.0, z):
+                        gm("lamp", h=8.0)
+                        foot("lamp", rect(-0.4, -0.4, 0.4, 0.4), "keep")
+                z += 24.0
+
+
+def office(d):
+    with at(0, 0, outward(DRIVE)):
+        ox, oz = OFFICE_AT[d]
+        fx = ox - (16.5 if d == "a" else 23.0) + 0.5                  # the forecourt, from the drive to the office's front
+        with at(0, oz):
+            put("pave2", 0.02, bx(HE_STREET_W / 2 + 0.2, 0, -28.0, fx, 0.06, 28.0))
+            put("cyan", 0.0, bx(HE_STREET_W / 2 + 0.2, 0.06, -28.0, HE_STREET_W / 2 + 0.5, 0.07, 28.0))
+            with at((HE_STREET_W / 2 + fx) / 2, 0):
+                if BUILD[0]:
+                    mark("keep", 0.0, r=8.0)
+        with at(ox, oz, -PI / 2):
+            if d == "a":
+                office_a()
+                foot("office", rect(-29.0, -13.0, 29.0, 16.5))
+                TALL.append(("office", *wpt(0, 0), 25.0, 64.0))
+            else:
+                office_b()
+                foot("office", circ(21.0, 24))
+                foot("office canopy", rect(-8.0, 17.0, 8.0, 23.0), "part")
+                TALL.append(("office", *wpt(0, 0), 21.0, 75.0))
+
+
+def helium(site=True, office_draft=None):
+    if office_draft:
+        office(office_draft)
+    if not site:
+        return
+    # ---- the mine: the bank, the excavator biting its toe, the conveyor up to the crusher ----
+    bx_, bz_, R, H = BANK
+    with at(bx_, bz_):
+        bank(R, H)
+    foot("bank", [(bx_ + x, bz_ + z) for x, z in circ(R, 20)])
+    ux, uz = 0.8, 0.6
+    ex, ez = bx_ + ux * EXC_D, bz_ + uz * EXC_D
+    with at(ex, ez, math.atan2(-ux, -uz)), scaled(EXC_S):
+        excavator()
+        foot("excavator", rect(-4.7, -18.0, 4.7, 7.0))
+        foot("excavator wheel", rect(-4.0, 13.0, 1.0, 26.0), "part")
+        tail = wpt(-11.5, -1.5)
+        tail_y = 3.9 * EXC_S - 0.7
+        foot("discharge boom", rect(-12.2, -2.3, -3.0, -0.7), "part")
+    cx, cz, ch = CRUSHER
+    head = (cx, ch + 3.4, cz)
+    mid = (tail[0] + (cx - tail[0]) * 0.4, 7.0, tail[1] + (cz - tail[1]) * 0.4)
+    conveyor([(tail[0], tail_y, tail[1]), mid, head], skip_end=True)
+    for (ax, ay, az), (bx2, by2, bz2) in (((tail[0], 0, tail[1]), mid), (mid, head)):
+        with at(ax, az, math.atan2(bx2 - ax, bz2 - az)):
+            L = math.hypot(bx2 - ax, bz2 - az)
+            foot("conveyor", rect(-1.8, 0.0, 1.8, L - (5.5 if (bx2, bz2) == (head[0], head[2]) else 0.0)), "part")
+    # ---- the plant: crusher, refinery, stacks, radiators, cold boxes ----
+    with at(cx, cz):
+        crusher(ch)
+        foot("crusher", rect(-5.0, -5.0, 5.0, 5.0))
+        foot("crusher stair", rect(-2.1, -8.3, 2.1, -4.9), "part")
+        foot("gallery", rect(4.5, -1.4, 10.0, 1.4), "part")
+    with at(*REFINERY):
+        refinery(40.0, 18.0, 12.0)
+        foot("refinery", rect(-20.6, -9.6, 22.4, 9.6))
+    for x, z, h, r in STACKS:
+        with at(x, z):
+            stack(h, r)
+            foot("stack", circ(r * 1.5 + 1.0, 12))
+    with at(*SILOS):
+        silos()
+        foot("silos", rect(-10.4, -3.4, 10.4 + 0.9, 3.4))
+    with at(*SUBSTATION):
+        substation()
+        foot("substation", rect(-10.0, -6.0, 10.0, 6.0))
+    for x, z in RADIATORS:
+        with at(x, z):
+            radiator(16.0, 8.0)
+            foot("radiator", rect(-8.6, -1.2, 8.6, 1.2))
+    with at(*COLD):
+        cold_boxes()
+        foot("cold boxes", rect(-7.0, -2.4, 7.0, 3.0))
+        foot("cold boxes ladder", rect(5.0, 0.0, 7.0, 2.6), "part")
+    # ---- the derrick, the spheres, the racks ----
+    with at(*DERRICK):
+        derrick()
+        foot("derrick", rect(-9.4, -8.0, 8.0, 16.0))
+    for x, z in SPHERES:
+        with at(x, z):
+            horton(6.5)
+            foot("sphere", circ(8.1, 16))
+    pipe_rack(RACK_A)
+    pipe_rack(RACK_B)
+    for pts in (RACK_A, RACK_B):
+        for (ax, az), (bx2, bz2) in zip(pts, pts[1:]):
+            with at(ax, az, math.atan2(bx2 - ax, bz2 - az)):
+                foot("pipe rack", rect(-1.3, 0.0, 1.3, math.hypot(bx2 - ax, bz2 - az)), "part")
+    # ---- the haul road, the filling shed and its racks, the yard, the crane ----
+    road(HAUL, 58.0)
+    with at(0, 0, outward(HAUL)):
+        with at(SHED_AT[0], SHED_AT[1], -PI / 2):
+            filling_shed()
+            foot("filling shed", rect(-14.5, -6.5, 14.5, 9.5))
+        for x, z in RACKS_AT:
+            with at(x, z, PI / 2):
+                canister_rack()
+                foot("canister rack", rect(-4.5, -1.2, 4.5, 1.2))
+        with at(YARD_AT[0], YARD_AT[1], PI / 2):
+            yard_pad(30.0, 18.0)
+            foot("yard", rect(-15.0, -9.0, 15.0, 9.0), "flat")
+            for i in range(10):
+                col, row = i % 5, i // 5
+                if i in (3,):
+                    continue
+                with at(-11.2 + col * 5.6, -4.0 + row * 8.0, PI / 2):
+                    f = ",".join(FREIGHT_HE[(i + k) % 4] for k in range(3))
+                    gm("crates", 0.3, n=1 + (i * 7 + row) % 3, f=f)
+            with at(0, 0):
+                gm("keep", r=14.0)
+        with at(CRANE_AT[0], CRANE_AT[1]):
+            gm("crane", h=30.0, jib=26.0, speed=0.1, phase=0.6)
+            foot("tower crane", rect(-2.5, -2.5, 2.5, 2.5))
+        with at(-13.5, 104.0, PI):
+            quote_board()
+            foot("quote board", rect(-5.0, -0.6, 5.0, 0.6))
+    # ---- the drive, the plaza and its monument, the car park ----
+    road(DRIVE, PLAZA_AT[0] + PLAZA_AT[1] - 4.0)
+    with at(*polar(PLAZA_AT[0], DRIVE)):
+        plaza_he(PLAZA_AT[1])
+        foot("plaza", circ(PLAZA_AT[1], 24), "flat")
+        monument()
+        foot("monument", rect(-3.0, -3.0, 3.0, 3.0))
+        TALL.append(("monument", *wpt(0, 0), 2.0, 10.4))
+        gm("keep", r=PLAZA_AT[1])
+        for k in range(4):
+            with at(*polar(PLAZA_AT[1] + 1.5, DRIVE + 45 + 90 * k)):
+                gm("lamp", h=8.0)
+                foot("lamp", rect(-0.4, -0.4, 0.4, 0.4), "keep")
+    with at(0, 0, outward(DRIVE)):
+        with at(-21.0, 80.0, PI / 2):
+            apron(30.0, 16.0, bays=6)
+            foot("car park", rect(-15.0, -8.0, 15.0, 8.0), "flat")
+            gm("keep", r=12.0)
+        with at(-13.5, 47.0):
+            quote_board()
+            foot("quote board", rect(-5.0, -0.6, 5.0, 0.6))
+        for z in (46.0, 94.0):
+            with at(11.0, z):
+                gm("flag", h=18.0)
+                foot("flag", rect(-0.5, -0.5, 0.5, 0.5), "keep")
+    # ---- the pads, the masts ----
+    for kind, x, z, r in HE_PADS:
+        with at(x, z):
+            gm("pad", kind=kind, r=r)
+        FP.append(("pad", [(x + math.sin(TAU * i / 16) * r, z + math.cos(TAU * i / 16) * r) for i in range(16)], "bld"))
+    for x, z in HE_MASTS:
+        with at(x, z):
+            gm("mast", h=14.0)
+            foot("flood mast", rect(-0.8, -0.8, 0.8, 0.8))
+
+
+def check(label):
+    def sep(P, Q, m):
+        for poly in (P, Q):
+            for i in range(len(poly)):
+                ax, az = poly[i]
+                bx_, bz = poly[(i + 1) % len(poly)]
+                nx, nz = bz - az, -(bx_ - ax)
+                ln = math.hypot(nx, nz)
+                if ln < 1e-9:
+                    continue
+                nx, nz = nx / ln, nz / ln
+                pa = [px * nx + pz * nz for px, pz in P]
+                qa = [px * nx + pz * nz for px, pz in Q]
+                if min(pa) - max(qa) >= m or min(qa) - max(pa) >= m:
+                    return True
+        return False
+
+    bad = []
+    for i in range(len(FP)):
+        for j in range(i + 1, len(FP)):
+            n1, p1, k1 = FP[i]
+            n2, p2, k2 = FP[j]
+            if k1 == k2 and k1 in ("keep", "flat") or {n1, n2} <= {"road", "plaza"}:
+                continue
+            if "part" in (k1, k2) and {n1, n2} & {"excavator", "excavator wheel", "discharge boom", "conveyor", "crusher",
+                                                  "crusher stair", "gallery", "refinery", "pipe rack", "cold boxes",
+                                                  "cold boxes ladder"} and (n1 == n2 or {n1, n2} in (
+                    {"excavator", "excavator wheel"}, {"excavator", "discharge boom"}, {"discharge boom", "conveyor"},
+                    {"conveyor", "crusher"}, {"crusher", "crusher stair"}, {"crusher", "gallery"}, {"gallery", "refinery"},
+                    {"pipe rack", "cold boxes"}, {"pipe rack", "refinery"}, {"cold boxes", "cold boxes ladder"},
+                    {"excavator wheel", "bank"})):
+                continue
+            if {n1, n2} in ({"excavator wheel", "bank"}, {"plaza", "monument"}, {"office", "office canopy"}):
+                continue
+            m = 1.0 if ("keep" in (k1, k2) or "flat" in (k1, k2)) else 2.0
+            if not sep(p1, p2, m):
+                c1 = (sum(p[0] for p in p1) / len(p1), sum(p[1] for p in p1) / len(p1))
+                c2 = (sum(p[0] for p in p2) / len(p2), sum(p[1] for p in p2) / len(p2))
+                bad.append(f"{n1} ({c1[0]:.0f}, {c1[1]:.0f}) and {n2} ({c2[0]:.0f}, {c2[1]:.0f}) closer than {m} m")
+    for n, poly, k in FP:
+        if k != "keep" and n not in ("road", "pad") and max(math.hypot(x, z) for x, z in poly) > HE_R + 0.5:
+            bad.append(f"{n} reaches past loc.r {HE_R:.0f} ({max(math.hypot(x, z) for x, z in poly):.1f})")
+        if k not in ("keep", "flat"):
+            for tx, tz in HE_TURRETS:
+                if not sep(poly, rect(tx - 4, tz - 4, tx + 4, tz + 4), 6.0):
+                    bad.append(f"{n} within 6 m of the turret at ({tx:.0f}, {tz:.0f})")
+    for n, x, z, r, top in TALL:
+        if top > HE_SPRITE - 8.0 and math.hypot(x, z) - r < 8.0:
+            bad.append(f"{n} ({top:.0f} m) within 8 m of the name sign over the origin")
+    for b_ in bad:
+        print("CHECK", b_)
+    print(f"CHECKED {label}: {len([f for f in FP if f[2] != 'keep'])} footprints: {len(bad)} problems")
+    return len(bad)

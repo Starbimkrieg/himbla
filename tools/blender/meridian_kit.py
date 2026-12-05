@@ -692,7 +692,7 @@ def quote_board(w=9.0, h=10.0):
     put("cyan", 0.02, bx(-w / 2 - 0.1, h, -0.35, w / 2 + 0.1, h + 0.3, 0.35))
     kbox(-w / 2, h - 4.2, -0.3, w / 2, h + 0.3, 0.3)
     if BUILD[0]:
-        mark("quotes", h - 4.2, w=w, h=4.2)
+        mark("quotes", h - 4.2, w=w, h=4.2, yaw=round(_yaw(), 4))
         return
     for s in (1, -1):
         for row in range(4):

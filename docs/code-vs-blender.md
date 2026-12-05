@@ -37,7 +37,7 @@ has. They give a rough sense of how big each conversion is.
 | Place | What's code | Where | Build calls |
 |---|---|---|---|
 | **Meridian Exchange** | the trade hall and the warehouses (the rest is Blender) | `settlements.js` tradeHall, warehouse | ~25 |
-| **Helium-3 Exchange** | bucket-wheel excavator, conveyor, pumping derrick, Horton spheres, ticker hall, exhaust stacks, pipes | `settlements.js` buildHelium, hortonSphere, conveyor, stack, pipe | ~70 |
+| **Helium-3 Exchange** | bucket-wheel excavator, conveyor, pumping derrick, Horton spheres, ticker hall, exhaust stacks, pipes (a Blender rebuild is proposed: docs/helium-proposals, `?helium=a` or `b`) | `settlements.js` buildHelium, hortonSphere, conveyor, stack, pipe | ~70 |
 | **Shackleton Radar Array** | observatory, labs, control centre, cable runs (the four dish stations are Blender) | `settlements.js` dressArray | ~40 |
 | **Pirate ruins** (Rustmoon Hold after SPACECOM's finale, the abandoned camps, the clans' ILMB) | container shanties, scrap huts, gutted wreck hulls, scrap, barricades (to be rebuilt from the pirate kit, burnt and broken) | `settlements.js` shanty, wreckHull, buildRuin, dressScrap | ~30 |
 | **The Monolith** | the slab and the survey dig: berm, floodlight tripods, scaffold, tents, generator, theodolite | `world.js` buildMonolith; `settlements.js` dressMonolith | ~35 |
@@ -86,7 +86,8 @@ These are procedural or effects, and Blender would only make them worse or slowe
    regolith) for Rustmoon Hold (docs/pirate-proposals). Left: the ruined Hold, the abandoned camps and the clans' ILMB,
    to be built from the same kit, burnt and broken.
 6. ~~**Meridian Exchange**~~: done (December 2026): the hub round the Halo (docs/meridian-proposals/hub.md). Left: the trade
-   hall and warehouses. Next the **Helium-3 Exchange** (excavator, derrick, spheres).
+   hall and warehouses. Next the **Helium-3 Exchange** (excavator, derrick, spheres): proposed (December 2026,
+   docs/helium-proposals).
 7. **The bosses and Kade's truck**: vehicles, where Blender shows most against code.
 8. **Townsfolk**: a skinned Blender body like the courier's, with the outfit looks as slots.
 9. Story and event props, the Monolith dig, the Shackleton buildings, the casino's die and wheel, the Spindle's mothership,
