@@ -239,7 +239,7 @@ def check(label, bourse=True):
         for j in range(i + 1, len(FP)):
             n1, p1, k1 = FP[i]
             n2, p2, k2 = FP[j]
-            if k1 == k2 and k1 in ("keep", "flat", "part", "kept") or {n1, n2} == {"plaza", "avenue"} or "part" in (k1, k2) and "tower" in (n1, n2):
+            if k1 == k2 and k1 in ("keep", "flat", "part", "kept", "unit") or {n1, n2} == {"plaza", "avenue"} or "part" in (k1, k2) and "tower" in (n1, n2):
                 continue
             m = 1.0 if ("keep" in (k1, k2) or "flat" in (k1, k2) or "kept" in (k1, k2)) else 2.0
             if not sep(p1, p2, m):
@@ -247,7 +247,7 @@ def check(label, bourse=True):
                 c2 = (sum(p[0] for p in p2) / len(p2), sum(p[1] for p in p2) / len(p2))
                 bad.append(f"{n1} ({c1[0]:.0f}, {c1[1]:.0f}) and {n2} ({c2[0]:.0f}, {c2[1]:.0f}) closer than {m} m")
     if any(n == "tower at the middle" for n, *_ in TALL):
-        print(f"CHECK sprites: the tower (70 m) stands at the middle, so the name and HQ sprites go up to {SPRITES[0]:.0f} and {SPRITES[1]:.0f} m")
+        print(f"CHECK sprites: the tower ({max(t for n, *_, t in TALL if n == 'tower at the middle'):.0f} m) stands at the middle, so the name and HQ sprites go up to {SPRITES[0]:.0f} and {SPRITES[1]:.0f} m")
     else:
         for n, x, z, r, top in TALL:
             d = math.hypot(x, z + TZ) - r if n == "tower top" else math.hypot(x, z) - r
@@ -311,7 +311,16 @@ def street_out(deg, z0, lamps=True, board=True):
             foot("quote board", rect(8.5, 117.4, 18.5, 118.6))
 
 
-def crescent_foot(r, groups, depth=UNIT_D):
+def crescent_foot(r, groups, depth=UNIT_D, per_unit=False):
+    if per_unit:                                   # each unit's own box (its arcade's front to its parapet's back)
+        step = UNIT_W / r
+        for th, hw in groups:
+            k = max(1, round(2 * hw / step))
+            for i in range(k):
+                a = th - hw + step * (i + 0.5)
+                with at(math.cos(a) * r, math.sin(a) * r, face_frame(a + PI)):
+                    foot("shops", rect(-UNIT_W / 2, -depth - 0.2, UNIT_W / 2, ARCADE), "unit")
+        return
     for th, hw in groups:
         pts = [(math.cos(th + s * hw) * rr, math.sin(th + s * hw) * rr) for rr, s in ((r - ARCADE, -1), (r - ARCADE, 1), (r + depth + 0.2, 1), (r + depth + 0.2, -1))]
         # (the outer corners of a run of flat units reach a little past the arc: grow it by the sagitta)
@@ -497,3 +506,218 @@ def quarters():
             mast_stand()
         keep("flood mast", x, z, 0.5)
     common_new([polar(50, 115), polar(50, 155)], door=135.0)
+
+
+# =====================================================================================================================
+# THE HUB (docs/meridian-proposals/hub.md): one layout, the Market Ring's idea made smaller round a new centrepiece (two
+# drafts, meridian_kit.py centre_a "Rotunda" and centre_b "Halo"), everything else today's pieces: a small round plaza
+# with the fountain, flags, kiosks and benches; three streets in from the ring road (south, west, east-north-east), lined
+# where they pass the shops; the shopping district south (a crescent of arcaded shops on the plaza, the high street, a
+# bazaar, a market corner); the trade hall east (today's, its doors toward the plaza as today toward the avenue); the lab
+# dome west; the motor pool south-west, today's garage in a fenced compound with a gate toward the middle; the logistics
+# hub north: today's container yard with its gantry, crates and the two tower cranes, a warehouse, and the Exchange's
+# three transit pads beside it (the freighter's and the two shuttles'). The game builds what is already its own at the
+# build's marks (src/settlements.js buildMeridianHub): the cranes, gantry, crates, garage, dome, trade hall, warehouses,
+# fountain, pads, lamps, masts, flags; the tickers, names and quote boards are its canvas.
+
+HUB_PLAZA = 50.0
+HUB_DOOR = 135.0                      # the centrepiece's +z door (its other three at 45, 225 and 315 degrees)
+HUB_STREETS = ((90.0, False), (180.0, True), (338.0, True))   # (angle, lamps along it)
+HUB_SPRITES = (86.0, 98.0)
+YARD = (28.0, -90.0)
+FOUNTAIN_AT = polar(37.5, 122.0)
+LEADER_H = (-9.5, 30.5)               # at the foot of the +z door, in the centrepiece's frame
+HUB_KIOSKS = (20.0, 65.0, 160.0, 205.0, 290.0)
+HUB_LAMPS = (0.0, 30.0, 60.0, 150.0, 210.0, 240.0, 270.0, 300.0)
+HUB_PADS = (("ship", 95.0, -92.0, 21.0), ("bus", -14.0, -120.0, 14.2), ("bus", 55.0, -125.0, 14.2))
+HUB_CRANES = ((-18.0, -70.0, 0.09, 0.0), (68.0, -50.0, 0.11, 2.2))
+HUB_MASTS = ((2.0, -112.0), (64.0, -108.0))
+HUB_HALL = (92.0, 22.0)               # today's trade hall (settlements.js tradeHall), 24 x 56, its doors toward -x
+FREIGHT_ORDER = ("meridian", "kepler", "spacecom", "vostok")
+
+
+def gm(role, standin=None, y=0.0, **ex):
+    """a piece the game builds, at the current frame's origin: its mark in the build (extras ex and the frame's turn,
+    `yaw`), else the stand-in"""
+    if BUILD[0]:
+        mark(role, y, yaw=round(_yaw(), 4), **ex)
+    elif standin:
+        standin()
+
+
+def centre_hub(d):
+    with at(0, 0, outward(HUB_DOOR)):
+        (centre_a if d == "a" else centre_b)()
+    foot("centre", circ(25.3 if d == "a" else 22.4, 24))
+    TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 58.6 if d == "a" else 76.5))
+
+
+def hub_street(d, lamps):
+    x0, z0 = polar(HUB_PLAZA - 4.0, d)
+    x1, z1 = polar(RING_EDGE, d)
+    if BUILD[0]:
+        mark("street", 0.0, x0=round(x0, 2), z0=round(z0, 2), x1=round(x1, 2), z1=round(z1, 2))
+    with at(0, 0, outward(d)):
+        if not BUILD[0]:
+            street(RING_EDGE - HUB_PLAZA, STREET_W, HUB_PLAZA)
+        foot("street", rect(-STREET_W / 2, HUB_PLAZA, STREET_W / 2, RING_EDGE), "flat")
+        for z in range(int(HUB_PLAZA) + 12, 168, 26):
+            with at(0, z):
+                gm("keep", r=9.0)
+        if lamps:
+            z = HUB_PLAZA + 14.0
+            while z < 140.0:
+                for sx in (-1, 1):
+                    with at(sx * 9.5, z):
+                        gm("lamp", lambda: lamp(0, 0, 8), h=8.0)
+                    FP.append(("lamp", [wpt(sx * 9.5 + dx, z + dz) for dx, dz in rect(-0.4, -0.4, 0.4, 0.4)], "keep"))
+                z += 26.0
+        with at(13.5, 128.0):
+            quote_board()
+        foot("quote board", rect(8.5, 127.4, 18.5, 128.6))
+
+
+def hub(site=True, centre=None):
+    """the Exchange round its new centrepiece (`centre` "a" or "b"; None leaves it out, as the build's site root does)"""
+    global SPRITES
+    SPRITES = HUB_SPRITES
+    if centre:
+        centre_hub(centre)
+    if not site:
+        return
+    if not centre:
+        TALL.append(("tower at the middle", 0.0, 0.0, 0.0, 76.5))
+    # the plaza: paving, the fountain, the kiosks round it, flags at the high street's mouth, lamps and benches
+    plaza_round(20.0, HUB_PLAZA)
+    with at(0, 0):
+        gm("keep", r=HUB_PLAZA)
+    with at(*FOUNTAIN_AT):
+        gm("fountain", fountain_stand)
+    FP.append(("fountain", [(x + FOUNTAIN_AT[0], z + FOUNTAIN_AT[1]) for x, z in circ(10.0)], "bld"))
+    for i, d in enumerate(HUB_KIOSKS):
+        with at(*polar(43.0, d), facing_in(d)):
+            kiosk(SHOP_ACC[(i + 1) % len(SHOP_ACC)])
+        FP.append(("kiosk", [(x + polar(43.0, d)[0], z + polar(43.0, d)[1]) for x, z in circ(3.0, 8)], "bld"))
+    for d in (76.0, 104.0):
+        with at(*polar(46.0, d)):
+            gm("flag", lambda: flagpole(0, 0, 20.0), h=20.0)
+        keep("flag", *polar(46.0, d), 0.5)
+    for d in HUB_LAMPS:
+        with at(*polar(47.0, d)):
+            gm("lamp", lambda: lamp(0, 0, 8), h=8.0)
+        keep("lamp", *polar(47.0, d), 0.5)
+    for d in (8.0, 48.0, 172.0, 195.0, 255.0, 282.0, 318.0):
+        with at(*polar(45.5, d), facing_in(d)):
+            bench_metal()
+    with at(0, 0, outward(HUB_DOOR)):
+        lx, lz = wpt(*LEADER_H)
+    fx, fz = FOUNTAIN_AT
+    with at(lx, lz, math.atan2(fx - lx, fz - lz)):
+        gm("leader", lambda: figure(0, 0, "cyan"))
+    keep("leader's spot", lx, lz, 2.0)
+    for d, lamps in HUB_STREETS:
+        hub_street(d, lamps)
+    # SOUTH, the shopping district: a crescent of arcaded shops on the plaza either side of the high street, the high
+    # street lined both sides, a bazaar south-east of it, a market corner of kiosks south-west
+    hg = (STREET_W / 2 + 3.5) / 53.0
+    for a0, a1, seed in ((18.0, 90.0, 0), (90.0, 162.0, 3)):
+        g = crescent(53.0, math.radians(a0) + (hg if a0 == 90.0 else 0.0), math.radians(a1) - (hg if a1 == 90.0 else 0.0), seed=seed)
+        crescent_foot(53.0, g, per_unit=True)
+    with at(0, 0, outward(90.0)):
+        for side in (-1, 1):
+            with at(side * 11.5, 88.0, -side * PI / 2):
+                terrace(4, seed=2 + side, gap_every=2)
+            foot("shops", rect(8.5, 68.0, 23.9, 108.0) if side > 0 else rect(-23.9, 68.0, -8.5, 108.0))
+    with at(*polar(90.0, 50.0), facing_in(50.0)):
+        for row, z in enumerate((-10.0, 0.0, 10.0)):
+            for c, x in enumerate((-15.0, -9.0, -3.0, 3.0, 9.0, 15.0)):
+                with at(x, z):
+                    stall(SHOP_ACC[(row * 2 + c) % len(SHOP_ACC)])
+        for sx in (-1, 1):
+            with at(sx * 21.0, 0):
+                kiosk(SHOP_ACC[3 + sx])
+        foot("bazaar", rect(-24, -12, 24, 12))
+        gm("keep", r=26.0)
+    for d, r in ((114.0, 84.0), (136.0, 86.0)):
+        with at(*polar(r, d), facing_in(d)):
+            kiosk(SHOP_ACC[int(d) % len(SHOP_ACC)])
+        FP.append(("kiosk", [(x + polar(r, d)[0], z + polar(r, d)[1]) for x, z in circ(3.0, 8)], "bld"))
+    with at(*polar(73.0, 125.0), facing_in(125.0)):
+        quote_board()
+        foot("quote board", rect(-5.0, -0.6, 5.0, 0.6))
+    # EAST: today's trade hall, its doors toward the plaza
+    with at(*HUB_HALL):
+        gm("hall", lambda: hall_a(56.0, 24.0), w=24.0, d=56.0)
+    FP.append(("trade hall", rect(HUB_HALL[0] - 12.6, HUB_HALL[1] - 28.6, HUB_HALL[0] + 12.6, HUB_HALL[1] + 28.6), "bld"))
+    # WEST: the lab dome, its door toward the plaza; a wholesale warehouse on the west street
+    with at(*polar(98.0, 155.0), facing_in(155.0)):
+        gm("dome", lambda: dome_b(22.0, "cyan"), r=22.0)
+    FP.append(("lab dome", [(x + polar(98.0, 155.0)[0], z + polar(98.0, 155.0)[1]) for x, z in circ(24.5)], "bld"))
+    with at(-72.0, -22.0):
+        gm("warehouse", lambda: warehouse_m(24.0, 16.0, 8.0), w=24.0, d=16.0, h=8.0)
+        foot("warehouse", rect(-12.2, -8.2, 12.2, 11.0))
+    # SOUTH-WEST, the motor pool: today's garage (fixed: GARAGE_AT) in a fenced compound, an apron toward the middle with a
+    # gate, a barrier and a gatehouse; open on the ring road's side, where the garage's own road runs
+    X0, X1, Z0, Z1 = -34.0, 40.0, -46.0, 12.0
+    with at(GARAGE[0], GARAGE[1], GARAGE[2]):
+        if not BUILD[0]:
+            garage_stand()
+        foot("garage", rect(-27.5, -28.0, 33.5, 17.0), "kept")
+        put("apron", 0.0, bx(X0, 0.0, Z0, X1, 0.04, -28.0))
+        for x in range(-30, 38, 6):
+            if -3 < x < 9:
+                continue
+            put("gold", 0.0, bx(x - 0.1, 0.04, -44.0, x + 0.1, 0.045, -36.0))
+        fence_run(X0, Z1, X0, Z0)
+        fence_run(X1, Z0, X1, Z1)
+        fence_run(X0, Z0, -1.5, Z0)
+        fence_run(7.5, Z0, X1, Z0)
+        with at(-1.5, Z0):
+            barrier(8.6)
+        with at(-5.5, Z0 + 3.0, PI):
+            gatehouse()
+        for x in (-31.0, 37.0):
+            with at(x, Z0 + 3.0):
+                gm("lamp", lambda: lamp(0, 0, 8), h=8.0)
+        FP.append(("motor pool fence", [wpt(x, z) for x, z in rect(X0 - 0.2, Z0 - 0.2, X1 + 0.2, Z1)], "kept"))
+    # NORTH, the logistics hub: today's yard (slab, rails, crates, gantry), the two tower cranes, a warehouse on its south
+    # side, its flood masts, and the transit pads beside it
+    fr = FREIGHT_ORDER
+    with at(*YARD):
+        yard_slab()
+        for i in range(18):
+            col, row = i % 6, i // 6
+            if i in (4, 13):
+                continue
+            cx, cz = -26 + col * 9.5, -8.5 + row * 7
+            n = 1 + ((i * 7 + row) % 3)
+            fs = [fr[(i + row) % 4], fr[(i * 3 + 1) % 4], fr[(i + 2) % 4]]
+            with at(cx, cz, PI / 2):
+                if BUILD[0]:
+                    mark("crates", 0.3, n=n, yaw=round(_yaw(), 4), f=",".join(fs))
+                else:
+                    for j in range(n):
+                        put(f"fr_{fs[j]}", 0.04, bx(-1.75, 0.3 + j * 3.2, -3.95, 1.75, 0.3 + j * 3.2 + 3.1, 3.95))
+        gm("gantry", speed=round(1 / 70, 5), phase=0.3, travel=24.0, lane=10.0)
+        gm("keep", r=36.0)
+    foot("yard", rect(YARD[0] - 35, YARD[1] - 16.5, YARD[0] + 35, YARD[1] + 16.5))
+    for x, z, sp, ph in HUB_CRANES:
+        with at(x, z):
+            gm("crane", crane_stand, h=34.0, jib=30.0, speed=sp, phase=ph)
+        foot("tower crane", rect(x - 4.5, z - 4.5, x + 4.5, z + 4.5))
+    with at(YARD[0], -58.0, PI):
+        gm("warehouse", lambda: warehouse_m(24.0, 16.0, 8.0), w=24.0, d=16.0, h=8.0)
+        foot("warehouse", rect(-12.2, -8.2, 12.2, 11.0))
+    for x, z in HUB_MASTS:
+        with at(x, z):
+            gm("mast", mast_stand, h=14.0)
+        keep("flood mast", x, z, 0.5)
+    for kind, x, z, r in HUB_PADS:
+        with at(x, z):
+            gm("pad", lambda: pad(r), kind=kind, r=r)
+        foot("pad", [(x + a, z + b) for a, b in circ(r)], "flat")
+    for x, z in TURRETS:
+        if not BUILD[0]:
+            with at(x, z, math.atan2(x, z)):
+                turret("cyan")
+        foot("turret", rect(x - 4, z - 4, x + 4, z + 4))

@@ -26,6 +26,17 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
     bazaar and the port. New kit pieces for both: shop units (straight terraces or curved crescents), kiosks with small
     tickers, quote boards, warehouses, the plaza's paving and the streets. Both pass the layout check; both would need
     the name and HQ sprites raised over the tower (82 and 94 m).
+  - **The hub, in the game** (docs/meridian-proposals/hub.md; `?meridian=a` or `?meridian=b`, today's Exchange without
+    it). One layout like the Market Ring round a new centrepiece in two drafts, each with the live ticker wrapped round
+    it: A, "Rotunda" (three round drums stepping in, a ticker under each cornice, doors on four sides, a cyan dome and the
+    turning gilt globe) and B, "Halo" (a glass tower in a 59 m ring of prices on arms and stays, over a round glass trading
+    floor). Round a small plaza with the fountain and kiosks: the shopping district south (arcaded shops, the high street,
+    a bazaar, quote boards with live prices), today's trade hall east, the lab dome west, the motor pool in a fenced
+    compound round today's garage, and the logistics hub north: today's yard, gantry, containers and both tower cranes,
+    with the Exchange's three transit pads beside it (its flights pinned there, `traffic.js` pinning a line's far end
+    too). Three streets in from the ring road; the name and HQ signs at 86 and 98 m. `tools/blender/build_meridian.py`
+    -> `src/assets/meridian.glb` (`settlements.js` buildMeridianHub stands the game's own pieces at its marks). Asset
+    Row: MERIDIAN HUB A and B (PROPOSAL) under Headquarters.
 - **The pirate places, rebuilt in Blender** (docs/pirate-proposals: B for the dens and camps, A for the Hold). Scrapjaw
   Gulch, Blackrock Den, Gloom Harbor, Rustmoon Hold and the camps on the dark side are now `tools/blender/build_pirate.py`
   -> `src/assets/pirate.glb` (92,130 triangles, 1.4 MB compressed), each place whole on the plan

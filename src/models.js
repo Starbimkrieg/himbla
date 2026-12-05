@@ -56,6 +56,7 @@ const GLB = {
   kepler: () => import('./assets/kepler.glb?inline'),
   military: () => import('./assets/military.glb?inline'),
   pirate: () => import('./assets/pirate.glb?inline'),
+  meridian: () => import('./assets/meridian.glb?inline'),
   hydroponics: () => import('./assets/hydroponics.glb?inline'),
   labs: () => import('./assets/labs.glb?inline'),
   hangar: () => import('./assets/hangar.glb?inline'),
@@ -1080,7 +1081,7 @@ const SHIP_TOON = { trim: 0xd8d4e8, dark: 0x2a2540, metal: 0x8a87a0, steel: 0x55
 const SHIP_FX = new Set(['plume', 'plumeCore', 'lift', 'engine', 'core', 'beacon']); // per-ship materials (they pulse)
 const FLAMES = new Set(['plume', 'plumeCore', 'lift', 'beacon']);
 export async function loadShipParts({ ships } = {}) {
-  const [gltf, sk, wr, rv, ic, ap, lt, cr, ga, di, en, bc, hc, sl, pk, cs, bj, gy, cl, dd, hl, lo, lb, wp, ska, skb, tu, pw, hb, il, fx, rk, kp, ml, pr, ...more] = await Promise.all(['ships', 'skimmer', 'warrig', 'rover', 'interceptor', 'apc', 'landtrain', 'crane', 'garage', 'dish', 'engine', 'briefcase', 'hovercar', 'slots', 'plinko', 'casino', 'blackjack', 'gantry', 'claw', 'duck', 'hall', 'lot', 'lightbike', 'weapons', 'skimmer_a', 'skimmer_b', 'turret', 'power', 'habitat', 'ilmb', 'fixtures', 'rocket', 'kepler', 'military', 'pirate', ...ILMB_WINGS, ...DOWNS_FILES, 'zlab'].map((n) => loadGlb(n, n === 'ships' ? ships : undefined)));
+  const [gltf, sk, wr, rv, ic, ap, lt, cr, ga, di, en, bc, hc, sl, pk, cs, bj, gy, cl, dd, hl, lo, lb, wp, ska, skb, tu, pw, hb, il, fx, rk, kp, ml, pr, md, ...more] = await Promise.all(['ships', 'skimmer', 'warrig', 'rover', 'interceptor', 'apc', 'landtrain', 'crane', 'garage', 'dish', 'engine', 'briefcase', 'hovercar', 'slots', 'plinko', 'casino', 'blackjack', 'gantry', 'claw', 'duck', 'hall', 'lot', 'lightbike', 'weapons', 'skimmer_a', 'skimmer_b', 'turret', 'power', 'habitat', 'ilmb', 'fixtures', 'rocket', 'kepler', 'military', 'pirate', 'meridian', ...ILMB_WINGS, ...DOWNS_FILES, 'zlab'].map((n) => loadGlb(n, n === 'ships' ? ships : undefined)));
   // a root node in a loaded file (`file`.glb), or a load error
   const named = (g, file, name) => {
     const o = g.scene.getObjectByName(name);
@@ -1132,6 +1133,8 @@ export async function loadShipParts({ ships } = {}) {
   for (const o of ml.scene.children) if (o.name.startsWith('military_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the pirate places, each whole (tools/blender/build_pirate.py)
   for (const o of pr.scene.children) if (o.name.startsWith('pirate_')) SHIP_PARTS[o.name] = bakeShip(o);
+  // the Meridian Exchange's hub and its two centrepieces, a proposal (tools/blender/build_meridian.py)
+  for (const o of md.scene.children) if (o.name.startsWith('meridian_')) SHIP_PARTS[o.name] = bakeShip(o);
   // the ILMB's other wings (tools/blender/build_<name>.py)
   ILMB_WINGS.forEach((name, i) => { SHIP_PARTS[name] = bakeShip(named(more[i], name, name)); });
   const dn = more.slice(ILMB_WINGS.length);
@@ -1989,6 +1992,27 @@ export function pirateModel(name) {
   if (!root) throw new Error(`pirate.glb has no pirate_${name}`);
   const kids = (role) => root.kids.filter((k) => k.role === role);
   return { root, data: root.data, cols: kids('col'), searchlight: kids('searchlight')[0] || null, crates: kids('crates'), fires: kids('fire') };
+}
+
+// ---- the Meridian Exchange's hub, a proposal (build_meridian.py; docs/meridian-proposals/hub.md) ----
+// Roots `meridian_site` (everything round the centrepiece the game doesn't build itself) and `meridian_centre_a` /
+// `_b` (the centrepiece, draft A "Rotunda" or B "Halo"), in the Exchange's frame (src/settlements.js buildMeridianHub).
+// Tree: root meshes = everything static; `spin` = a part the game turns (its meshes under it); `col` = colliders; the
+// other pivots are marks where the game builds its own pieces or canvas (build_meridian.py lists them).
+const MERIDIAN_TOON = {
+  alu: 0xc9ced8, apron: 0x7a7690, board: 0x0d1a33, concrete: 0xb8b2cc, cream: 0xfff4e0, cyan: 0x2ec4ff, dark: 0x2a2540,
+  gold: 0xffd23f, hazard: 0xffd23f, light: 0xd8d4e8, navy: 0x1b3a8f, pave2: 0xb9b3ca, steel: 0x55607a, stone: 0xf3eee4,
+  stone2: 0xe4dfec, yardslab: 0x6b6880, shopc: 0xff6b6b, shopm: 0x5fd3a0, shopo: 0xff9f1c, shopv: 0xa98bff,
+};
+const MERIDIAN_GLOW = { cyan_lit: 0x2ec4ff, lamp: 0xfff6a8, pane: 0xbfe9ff, shop: 0xe8dcc0, redlamp: 0xff2a4a };
+export function meridianSlot(slot) {
+  if (slot in MERIDIAN_GLOW) return { color: MERIDIAN_GLOW[slot], glow: true };
+  return { color: MERIDIAN_TOON[slot] ?? 0xff00ff, glow: false };
+}
+export function meridianModel(name) {
+  const root = SHIP_PARTS?.[`meridian_${name}`];
+  if (!root) throw new Error(`meridian.glb has no meridian_${name}`);
+  return { root, cols: root.kids.filter((k) => k.role === 'col'), kids: (role) => root.kids.filter((k) => k.role === role) };
 }
 
 // a baked piece: static root, lamps, turning parts, colliders, turret mounts

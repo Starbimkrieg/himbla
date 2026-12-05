@@ -328,7 +328,7 @@ Touch it (90 s cooldown) for **Time Dilation**, **Echo Followers** (holograms th
 
 - **Cheat menu:** hold `=` and `` ` `` together in play: credits, map reveal, reputation, teleport, god mode,
   unlocks, spawns, mutations, reset.
-- **Asset Row:** F8 → Full cheat menu → Teleport → ASSET ROW. A showroom of every asset (244 in 26 sections) with
+- **Asset Row:** F8 → Full cheat menu → Teleport → ASSET ROW. A showroom of every asset (246 in 26 sections) with
   terminals to jump between sections. Nothing there is saved. The catalogue is `src/assetRowItems/` (format at the
   top of its `index.js`).
 - **F3** overlay and the free cam (`src/freecam.js`).
@@ -473,6 +473,7 @@ src/
     crane.glb        tower crane
     gantry.glb       container gantry and box container
     garage.glb       Meridian motor-pool garages (colliders as pivots)
+    meridian.glb     PROPOSAL: the Meridian Exchange's hub and its two centrepieces (?meridian=a|b; docs/meridian-proposals/hub.md)
     power.glb        ILMB Power Block, the D-He3 fusion plant (colliders and lamps as pivots)
     habitat.glb      ILMB Kepler Habitat, the Orrery ring (colliders and the turning orbit ring as pivots)
     hydroponics.glb, labs.glb, hangar.glb, relay.glb  the ILMB's other wings: Hydroponics, Meridian Labs, Vostok Hangar,
@@ -618,13 +619,17 @@ tools/
                               military_kit.py's (and so kepler_kit.py's) frame and helpers; their colliders and the game's marks
     pirate_plan.py         the pirate places' plan: a den, the Hold's ring, a camp, the pieces, and the layout check
                               (build_pirate.py and proposals/pirate_den.py)
+    build_meridian.py      -> meridian.glb, PROPOSAL: the Exchange's hub (docs/meridian-proposals/hub.md) and its two
+                              centrepieces, with marks where the game stands its own pieces (settlements.js buildMeridianHub)
     meridian_kit.py        the Meridian Exchange's kit in two drafts (docs/meridian-proposals): A "Bourse", B "Spire"
                               (tower, trade hall, gate, plaza, banners), and the market and port pieces both share (shop
-                              units, terraces and crescents, kiosks, quote boards, warehouses, plaza paving, streets); on
-                              military_kit.py's frame and helpers
+                              units, terraces and crescents, kiosks, quote boards, warehouses, plaza paving, streets); the
+                              hub's centrepieces A "Rotunda" and B "Halo", the yard's slab, the motor pool's fence and gate;
+                              on military_kit.py's frame and helpers
     meridian_plan.py       the Exchange's plans: layout A of docs/meridian-layouts.md (today's) and the two new layouts of
-                              docs/meridian-proposals/layouts.md (Market Ring, Four Quarters), with stand-ins for what is
-                              already Blender, the pieces, and the layout check (proposals/meridian.py)
+                              docs/meridian-proposals/layouts.md (Market Ring, Four Quarters), the hub (hub.md;
+                              build_meridian.py), with stand-ins for what is already Blender, the pieces, and the layout check
+                              (proposals/meridian.py)
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model

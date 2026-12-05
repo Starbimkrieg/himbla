@@ -105,7 +105,9 @@ and the plaza as floors).
 
 ## To decide
 
-**The layout comes first:** two new layouts with the tower at the middle are in [layouts.md](layouts.md).
+**Superseded by [hub.md](hub.md)** (December 2026): one layout like the Market Ring with today's pieces kept, two new
+centrepieces with the ticker wrapped round them, seen in the game itself. The drafts below and [layouts.md](layouts.md)
+are kept for the record.
 
 1. **Which draft,** or a mix (say B's tower with A's hall), as for the dens.
 2. **The ticker's place in B.** It moves from 17 m up (today, and A) to the trading floor's parapet, about 10 m up and a

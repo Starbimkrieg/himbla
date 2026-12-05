@@ -11,7 +11,7 @@ import { bendPoint, bendQuat, unbendPoint } from './curve.js';
 import { SUN, frameQuat, arcDist, dirFromAngles, tangent, collectNodes } from './geo.js';
 import { buildCasino } from './casinoWorld.js'; // casino
 import { Traffic } from './traffic.js';
-import { buildHelium, buildMeridian, dressMonolith, buildTown, townSpot, dressIlmb, dressMilitary, dressArray, ARRAY_DISHES, buildDen, buildPirateCamp, buildRuin, dressScrap, jobTerminal, part as kitPart, dressCasinoLot, settle, powerBlock, keplerHabitat, ilmbWing } from './settlements.js';
+import { buildHelium, buildMeridian, buildMeridianHub, dressMonolith, buildTown, townSpot, dressIlmb, dressMilitary, dressArray, ARRAY_DISHES, buildDen, buildPirateCamp, buildRuin, dressScrap, jobTerminal, part as kitPart, dressCasinoLot, settle, powerBlock, keplerHabitat, ilmbWing } from './settlements.js';
 import { makeProp } from './storyAssets.js';
 import { buildHomeTown } from './hometown.js';
 import { spindleGeometry } from './spindle.js';
@@ -25,6 +25,13 @@ function mesh(geo, mat, outline = 0.15) {
   return m;
 }
 // hang obj (a sign sprite) in the place's frame at (x, y, z)
+// PROPOSAL (docs/meridian-proposals/hub.md): ?meridian=a or ?meridian=b builds the Meridian Exchange round a new centrepiece
+// (settlements.js buildMeridianHub), "a" or "b" its draft (or the place's own `hubDraft`: the Asset Row's); null builds today's
+const HUB_DRAFT = (() => {
+  try { const v = new URLSearchParams(globalThis.location?.search || '').get('meridian'); return v === 'a' || v === 'b' ? v : null; } catch { return null; }
+})();
+const hubDraft = (loc) => (loc.type === 'trade' ? loc.hubDraft || HUB_DRAFT : null);
+
 function hang(loc, obj, x, y, z) {
   obj.position.set(x, y, z);
   loc.group.add(obj);
@@ -918,9 +925,10 @@ export class World {
     if (loc.defense && loc.type !== 'hub') this.defensePylons(loc, defenseSpots(loc)); // (no restricted site has loc.defense)
     if (loc.hq && loc.type !== 'ruin') {
       const hq = textSprite(loc.conqueredFrom ? `★ TAKEN BY ${FACTIONS[loc.faction].name.toUpperCase()} ★` : loc.lawless ? '★ HELD BY THE RUSTMOON CLANS ★' : `★ ${FACTIONS[loc.faction].name.toUpperCase()} HQ ★`, { color: '#ffffff', size: 60, scale: 0.8 });
-      hang(loc, hq, 0, loc.type === 'hub' ? 110 : 62, 0);
+      hang(loc, hq, 0, loc.type === 'hub' ? 110 : hubDraft(loc) ? 98 : 62, 0);
     }
-    this.sign(loc, loc.name.toUpperCase(), fc, loc.type === 'hub' ? 95 : loc.camp ? 26 : 50);
+    // (the ILMB's, and the Meridian hub's with its centrepiece under them, hang higher)
+    this.sign(loc, loc.name.toUpperCase(), fc, loc.type === 'hub' ? 95 : hubDraft(loc) ? 86 : loc.camp ? 26 : 50);
   }
 
   // A story finale changed a place (main.js applyWorldLive): tear down its group, colliders and moving
@@ -1314,9 +1322,16 @@ export class World {
 
   // Meridian Exchange (settlements.js): trading tower, warehouses, container gantry, cranes.
   buildTrade(loc) {
-    buildMeridian(this, loc);
+    const draft = hubDraft(loc);
+    if (draft) buildMeridianHub(this, loc, draft);
+    else buildMeridian(this, loc);
     const cols = [0x2ec4ff, 0xff9f1c, 0x7dff6a, 0xff3b5c, 0xffd23f, 0xc77dff];
-    this.addFigures(loc, 12, { kind: 'worker', look: (i) => ({ suit: cols[i % cols.length] }) });
+    // (the hub's people walk its plaza and high street)
+    const area = draft ? (out) => {
+      if (this.r() < 0.6) { const a = this.r() * Math.PI * 2, d = 30 + this.r() * 16; out.set(Math.cos(a) * d, 0, Math.sin(a) * d); }
+      else out.set((this.r() - 0.5) * 10, 0, 55 + this.r() * 60);
+    } : undefined;
+    this.addFigures(loc, 12, { kind: 'worker', look: (i) => ({ suit: cols[i % cols.length] }), area });
   }
 
   // Kepler towns (settlements.js buildTown, keplerLayout.js): hab domes and tunnels, raised modules, longhouses, shops and

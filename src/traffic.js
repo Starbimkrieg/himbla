@@ -654,7 +654,7 @@ export class Traffic {
       ? { padR: deckR, clearR: Math.max(31, deckR + 2), heights: [3, 10, 20, 32], climb: 36 }
       : { padR: deckR, clearR: Math.max(13, deckR + 1.5), heights: [2, 7, 14], climb: 18 };
     const cruise = ship ? 55 + (n % 3) * 25 : 24;
-    const sA = this.makePadStop(A, B, spec, kind, opts.pinA), sB = this.makePadStop(B, A, spec, kind);
+    const sA = this.makePadStop(A, B, spec, kind, opts.pinA), sB = this.makePadStop(B, A, spec, kind, opts.pinB);
     const path = this.flightPath(sA, sB, model.gearH, [opts.pinA ? TOWN_CLIMB : spec.climb, spec.climb], cruise, model.radius);
     model.root.matrixAutoUpdate = true;
     this.w.scene.add(model.root);
@@ -695,10 +695,10 @@ export class Traffic {
       ['ilmb', 'aldrin'], ['kepler', 'hertz'], ['shackleton', 'meridian'], ['meridian', 'monolith'], ['tranq', 'mine'], ['aldrin', 'kepler']];
     const ships = [['ilmb', 'farside'], ['ilmb', 'hertz'], ['mine', 'twilight'], ['twilight', 'gloom'], ['kepler', 'vostok'], ['meridian', 'aldrin']];
     // ships first: they need the biggest spots
-    // a place that lays its own transit pads (`loc.transitPads`: the ILMB's) has its lines land there
+    // a place that lays its own transit pads (`loc.transitPads`: the ILMB's, the Meridian hub's) has its lines land there
     const pin = (l, kind) => (l.transitPads || []).find((p) => p.kind === kind && !p.used);
-    for (const [a, b] of ships) if (L[a] && L[b]) this.addFlyer('ship', L[a], L[b], { pinA: pin(L[a], 'ship') });
-    for (const [a, b] of buses) if (L[a] && L[b]) this.addFlyer('bus', L[a], L[b], { pinA: pin(L[a], 'bus') });
+    for (const [a, b] of ships) if (L[a] && L[b]) this.addFlyer('ship', L[a], L[b], { pinA: pin(L[a], 'ship'), pinB: pin(L[b], 'ship') });
+    for (const [a, b] of buses) if (L[a] && L[b]) this.addFlyer('bus', L[a], L[b], { pinA: pin(L[a], 'bus'), pinB: pin(L[b], 'bus') });
     // last, so the lines above don't change: your town's shuttle, once it has the Shuttle Pad
     if (L.hometown && (L.hometown.slots || []).includes('pad')) this.addTownShuttle(L.hometown);
   }
