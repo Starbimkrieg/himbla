@@ -173,6 +173,15 @@ export const LOCATIONS = [
   },
 ];
 
+// The pirate dens share one plan (tools/blender/pirate_plan.py), turned per den by its DEN_YAW (radians, as Kit.at turns:
+// settlements.js buildDen). denSpot: where a spot on that plan (x, z) lies in the place (the flag, the heat lamps, the signal
+// pylon: world.js buildGulch, enemies.js setupCore). Rustmoon Hold and the camps aren't turned.
+export const DEN_YAW = { blackrock: 2.2, gloom: -1.9 };
+export function denSpot(loc, x, z) {
+  const a = loc.camp ? 0 : DEN_YAW[loc.id] || 0, c = Math.cos(a), sn = Math.sin(a);
+  return [x * c + z * sn, -x * sn + z * c];
+}
+
 // Turret spots on a location's defence rings, [angle, radius from the centre] (enemies.js arms them, world.js builds their
 // pylons, traffic.js keeps roads off them): a restricted site's fixed inner and outer rings, else loc.defense's ring and its
 // inner spots (the ILMB's, between its wings).

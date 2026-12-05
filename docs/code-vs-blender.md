@@ -29,6 +29,7 @@ has. They give a rough sense of how big each conversion is.
 | **Small outposts** | all seven kinds and their wrecks (`outposts.glb`, `tools/blender/build_outposts.py` with `outpost_kit.py`): Market Cross, Lattice Camp, Silo Depot, Greenhouse Row, Guyed Relay, Scrap Mountain, the Hulk. The code builders in `outpostDrafts.js` stay as the fallback (`?outpostGlb=0`) |
 | **Kepler towns** | the hab domes A and B, Earthrise Hall (the Civic Center's), raised modules, longhouses, stalls, benches, greenhouses, the water tank, tunnels, solar rows, cleared ground and route markers (`kepler.glb`, `tools/blender/build_kepler.py` with `kepler_kit.py`; laid out from `src/keplerLayout.js`, docs/kepler-proposals). Also the domes of your own town, the founded homestead, Meridian's lab dome and the ILMB's family domes. The shops are the ILMB quarter's units; the comms mast, lamps and sign stay code |
 | **Military bases** | all four whole (Bastion Vostok-9, Vostok-4 Outpost, Daedalus Citadel, Daedalus Forward Post): command bunker, barracks, motor bay, searchlight tower, fuel and magazine, walls, piers and gun towers, tank traps, pits and barriers, the ring road and paths; Daedalus's in draft A "Redoubt", Vostok's in B "Blockhouse" (`military.glb`, `tools/blender/build_military.py` with `military_kit.py` and `military_plan.py`; docs/military-proposals). The guns, dish, flag, flood masts, containers and the road out are the shared props |
+| **Pirate places** | the three dens in draft B "Stackyard" (one plan, turned per den), Rustmoon Hold in draft A "Boneyard" (its wrecks banked with regolith) and the camps in B: container hall, shacks, lookouts, the Hold's ring of wrecks and stockade, junk heaps, light strings (`pirate.glb`, `tools/blender/build_pirate.py` with `pirate_kit.py` and `pirate_plan.py`; docs/pirate-proposals). The searchlight's beam, the fires' flicker and the stolen containers are the game's |
 
 ## Code-built: places
 
@@ -37,7 +38,7 @@ has. They give a rough sense of how big each conversion is.
 | **Meridian Exchange** | the stepped glass trading tower, trade halls, warehouses, gate arch, plaza paving (its gantry, garage, cranes, fountain and lab dome are already Blender) | `settlements.js` buildMeridian, tradeHall, warehouse | ~65 |
 | **Helium-3 Exchange** | bucket-wheel excavator, conveyor, pumping derrick, Horton spheres, ticker hall, exhaust stacks, pipes | `settlements.js` buildHelium, hortonSphere, conveyor, stack, pipe | ~70 |
 | **Shackleton Radar Array** | observatory, labs, control centre, cable runs (the four dish stations are Blender) | `settlements.js` dressArray | ~40 |
-| **Pirate dens** (Scrapjaw Gulch, Blackrock Den, Gloom Harbor, Rustmoon Hold), camps, the ruined den, the clans' ILMB | container shanties, scrap huts, gutted wreck hulls, junk heaps, lookout tower, tents and fire pits, barricades | `settlements.js` shanty, wreckHull, buildDen, buildPirateCamp, buildRuin, dressScrap | ~45 |
+| **Pirate ruins** (Rustmoon Hold after SPACECOM's finale, the abandoned camps, the clans' ILMB) | container shanties, scrap huts, gutted wreck hulls, scrap, barricades (to be rebuilt from the pirate kit, burnt and broken) | `settlements.js` shanty, wreckHull, buildRuin, dressScrap | ~30 |
 | **The Monolith** | the slab and the survey dig: berm, floodlight tripods, scaffold, tents, generator, theodolite | `world.js` buildMonolith; `settlements.js` dressMonolith | ~35 |
 | **Lucky Crater Casino, outside the Blender hall** | the giant tumbling die, the upright roulette wheel, the neon avenue, carousel shelters | `casinoWorld.js`, `settlements.js` dressCasinoLot | ~120 |
 | **Your town** (Kepler finale) and its eight buildings, the Moon Council chamber set | the council hall, every buildable building (the housing plot's domes are Blender), the chamber's tiers, desks and gavel | `hometown.js`, `chamber.js` | ~90 |
@@ -80,9 +81,9 @@ These are procedural or effects, and Blender would only make them worse or slowe
    The code-built hab dome stays only for the old ILMB great dome (`?ilmbCore=old`); the cabin for the other places using it.
 4. ~~**Military bases**~~: done (December 2026): one draft of the kit per faction, A "Redoubt" for Daedalus, B "Blockhouse"
    for Vostok (docs/military-proposals). The code-built wall (`world.js` wallB, bastion) stays only for the old ILMB core.
-5. **Pirate dens**: shanties, wreck hulls, lookout, heaps (it can share parts with the Scrap Shack and Junk Pile).
-   Proposed (December 2026): two drafts of a kit, A "Boneyard" and B "Stackyard" (docs/pirate-proposals). Picked: B for
-   the dens, A (its wrecks banked with regolith) for Rustmoon Hold.
+5. ~~**Pirate dens**~~: done (December 2026): B "Stackyard" for the dens and camps, A "Boneyard" (its wrecks banked with
+   regolith) for Rustmoon Hold (docs/pirate-proposals). Left: the ruined Hold, the abandoned camps and the clans' ILMB,
+   to be built from the same kit, burnt and broken.
 6. **Meridian Exchange tower and halls**, then the **Helium-3 Exchange** (excavator, derrick, spheres).
 7. **The bosses and Kade's truck**: vehicles, where Blender shows most against code.
 8. **Townsfolk**: a skinned Blender body like the courier's, with the outfit looks as slots.

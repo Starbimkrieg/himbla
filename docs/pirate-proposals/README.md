@@ -69,7 +69,13 @@ What they still report is meant:
 
 ## Picked (December 2026)
 
-1. **A mix:** B for the three dens, A for Rustmoon Hold. The camps are still open.
+**Built** (December 2026): `tools/blender/build_pirate.py` -> `src/assets/pirate.glb`, B for the three dens and the camps, A
+for Rustmoon Hold, on this plan (`tools/blender/pirate_plan.py`), with colliders. Two things the proposals didn't show:
+- **The dens are turned per den.** One plan serves all three, turned by `locations.js` DEN_YAW, with their flag, heat
+  lamps and pylon.
+- **The game's own effects:** the searchlight's beam, the fires' flicker and the stolen cargo as the standard container.
+
+1. **A mix:** B for the three dens and the camps, A for Rustmoon Hold.
 2. **The ruin and the clans' ILMB** (`buildRuin`, `dressScrap`): built later from the picked pieces, burnt and broken.
    These are Rustmoon Hold after SPACECOM's finale, the abandoned camps and the ILMB the clans take over.
 3. **The lookouts' heights stay as drawn.** Today's lookout deck is at 18 m. A's deck is at 15 m, with the light at about

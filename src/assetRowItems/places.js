@@ -37,12 +37,12 @@ const military = [
   P('daedalus2.blacksun', 'FORWARD POST + BLACK SUN', 168, 162, { loc: 'daedalus2', over: { blackSun: true } }),
 ];
 const pirates = [
-  P('gulch', 'SCRAPJAW GULCH', 170, 181, { loc: 'gulch' }),
-  P('blackrock', 'BLACKROCK DEN', 163, 181, { loc: 'blackrock' }),
-  P('gloom', 'GLOOM HARBOR', 163, 181, { loc: 'gloom' }),
+  P('gulch', 'SCRAPJAW GULCH', 182, 192, { loc: 'gulch' }),
+  P('blackrock', 'BLACKROCK DEN', 182, 180, { loc: 'blackrock' }),
+  P('gloom', 'GLOOM HARBOR', 170, 176, { loc: 'gloom' }),
   P('rustmoon', 'RUSTMOON HOLD', 196, 191, { loc: 'rustmoon' }),
   P('rustmoon.ruin', 'RUSTMOON HOLD (RUIN)', 248, 238, { loc: 'rustmoon', over: { type: 'ruin', faction: 'spacecom' } }),
-  P('camp', 'GRIMTOOTH CAMP', 77, 60, { base: CAMP }),
+  P('camp', 'GRIMTOOTH CAMP', 77, 66, { base: CAMP }),
   P('camp.ruin', 'PIRATE CAMP (ABANDONED)', 128, 124, { base: CAMP, over: { type: 'ruin', faction: 'none', small: true, hostile: false } }, { big: false }),
 ];
 const fun = [

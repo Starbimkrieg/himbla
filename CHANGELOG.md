@@ -5,6 +5,24 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The pirate places, rebuilt in Blender** (docs/pirate-proposals: B for the dens and camps, A for the Hold). Scrapjaw
+  Gulch, Blackrock Den, Gloom Harbor, Rustmoon Hold and the camps on the dark side are now `tools/blender/build_pirate.py`
+  -> `src/assets/pirate.glb` (92,130 triangles, 1.4 MB compressed), each place whole on the plan
+  (`tools/blender/pirate_plan.py`, shared with the proposal renders; the layout check must pass for the build to export):
+  - **The dens:** draft B, "Stackyard": the hall of stolen containers, container shacks, the lookout of three boxes on end,
+    junk heaps and light strings. One plan for all three, turned per den (`locations.js` DEN_YAW, denSpot: the flag, the
+    heat lamps and the signal pylon turn with it).
+  - **Rustmoon Hold:** draft A, "Boneyard": the hall in a torn-open freighter, plate shacks, the wheelhouse lookout, and
+    the ring of five wrecks with plate stockade and two gates, every wreck banked with regolith.
+  - **The camps:** B's inflatable shelters and container shacks round the fire.
+  - **What the game adds:** the lookout's searchlight turns and throws its beam, the fires and burn barrels flicker, and
+    the stolen cargo is the standard container in looted liveries.
+  - **Colliders:** every piece has its own (containers, shacks, roofs, awnings, the catwalk and stairs, the lookouts, heaps,
+    hulls, the hall's open shell and ribs, the stockade, the banks).
+  - **Pirates:** they now keep to the open yard (or the ring of shelters) instead of walking through the buildings.
+  - **What stays code:** the code-built shanty and wreck hull stay only for the ruined Hold, the abandoned camps and the
+    clans' ILMB, which are to be rebuilt from the kit later.
+  - **Asset Row:** the dens' and the camp's items are resized to their new footprints.
 - **The pirate dens: two proposals** (docs/pirate-proposals; nothing in the game yet). A Blender kit in two drafts for
   Rustmoon's places, each rendered as a den, as Rustmoon Hold, as a camp and piece by piece: A, "Boneyard" (the hall a
   gutted freighter torn open into a hangar with rooms and a gallery inside, plate shacks with ship hatches and portholes, a

@@ -1,14 +1,14 @@
 import { FRONT_OUT, HALL } from './casinoPlan.js'; // casino: where the hall's door wall ends and the forecourt starts
 import * as THREE from 'three';
-import { Kit, T, G, D, GLASS, BEAM, prism, container, crate, tank, lightString, junkHeap, PALETTE } from './outpostModels.js';
-import { FACTIONS, ILMB_WINGS_AT } from './locations.js';
+import { Kit, T, G, D, GLASS, BEAM, prism, container, crate, tank, junkHeap, PALETTE } from './outpostModels.js';
+import { FACTIONS, ILMB_WINGS_AT, DEN_YAW } from './locations.js';
 import { pixelFont } from './fonts.js';
 import { glow, glowShared, gradientMap } from './toon.js';
 import { patchBermMaterial } from './moonSkins.js';
 import { market, tickerText } from './market.js';
 import { casinoNode, casinoSlot, lotNode, lotSlot } from './models.js';
-import { keplerModel, keplerSlot, militaryModel, militarySlot } from './models.js';
-import { CARGO_OF } from './outpostLooks.js';
+import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot } from './models.js';
+import { CARGO_OF, looted } from './outpostLooks.js';
 import { KEPLER_PAD, DOOR_HEX, TUNNEL, HALL_FLAGS, SHOP_SCALE, SHOP_OFF, SHOP_UNITS, TOWN_LAYOUT, keplerLayout } from './keplerLayout.js';
 import { bakeUnitRow } from './ilmbCore.js';
 import { waterMesh } from './fountainFx.js';
@@ -1309,16 +1309,6 @@ export function dressMonolith(world, loc) {
   });
 }
 
-// free spot for radius r on the ring rmin..rmax, clear of the circles in occ
-function freeSpot(occ, r, rmin, rmax, rr, tries = 60) {
-  for (let i = 0; i < tries; i++) {
-    const a = rr() * TAU, d = rmin + rr() * (rmax - rmin);
-    const x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (occ.every(([ox, oz, or]) => Math.hypot(x - ox, z - oz) > r + or + 3)) { occ.push([x, z, r]); return [x, z]; }
-  }
-  return null;
-}
-
 // Comms mast with a turning dish head on a boom, in `faction` paint.
 export function commsMast(world, loc, k, x, z, h, color, faction) {
   k.at(x, z);
@@ -1679,8 +1669,9 @@ export function dressArray(world, loc, speeds = []) {
 }
 
 // =============================================================================================
-// Pirate dens (Scrapjaw Gulch, Blackrock, Gloom Harbor, Rustmoon Hold): container shanties, scrap huts, junk heaps, gutted
-// wreck hulls, a lookout tower with a searchlight, green light strings. Rustmoon Hold is ringed by wrecks.
+// The code-built pirate pieces, kept for Rustmoon Hold's ruin, the abandoned camps and the clans' ILMB until those are rebuilt
+// from the Blender kit (docs/code-vs-blender.md): a container shanty or scrap hut, a gutted wreck hull. The dens and camps are
+// Blender (buildDen, buildPirateCamp below).
 // =============================================================================================
 export function shanty(k, x, z, w, h, d, color, yaw, rr) {
   k.at(x, z, yaw);
@@ -1787,75 +1778,57 @@ export function buildRuin(world, loc) {
   });
 }
 
-export function buildDen(world, loc) {
-  const rust = [0x8a4b2a, 0x6b5a3a, 0x9a9a9a, 0x5a3a5a];
-  const hold = loc.id === 'rustmoon';
-  settle(world, loc, 6151 + loc.id.length * 7, (k, { rr }) => {
-    const occ = [[0, 0, 12], [-30, 30, 5], [20, 20, 3]];
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; occ.push([Math.cos(a) * 60, Math.sin(a) * 60, 2]); }
-    if (hold) {
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * TAU + 0.4, d = 78;
-        wreckHull(k, Math.cos(a) * d, Math.sin(a) * d, -a + Math.PI / 2, 34 + (i % 2) * 8, [0x6b6880, 0x5a4a5a, 0x7a5a4a][i % 3], (i % 2 ? 1 : -1) * 0.14);
-        occ.push([Math.cos(a) * d, Math.sin(a) * d, 26]);
-      }
-    } else {
-      wreckHull(k, 0, -40, 0.5, 40, 0x6b6880);
-      occ.push([0, -40, 26]);
+// The pirate places from Blender (tools/blender/build_pirate.py; docs/pirate-proposals): the three dens in draft B
+// "Stackyard" (one plan, turned per den by DEN_YAW), Rustmoon Hold in draft A "Boneyard" (its ring of wrecks), the camps in
+// B. Each is whole in the model: shacks, hall, lookout, heaps, light strings, colliders. The game adds the lookout's turning
+// searchlight and its beam, the fires' flicker and the stolen containers (in looted liveries); world.js buildGulch and
+// buildCamp the flag and the lamps, enemies.js setupCore the signal pylon, on spots the plan keeps clear (locations.js
+// denSpot).
+const pirateMat = (slot) => slotMat(pirateSlot(slot));
+function dressPirate(world, loc, name, yaw, seed) {
+  const M = pirateModel(name);
+  settle(world, loc, seed, (k) => {
+    k.floorCols = true; // (the decks, footings and plates on the ground)
+    k.at(0, 0, yaw);
+    if (Kit.tags) { // (the dev audits: each slot's meshes named, `pirate_<name>>slot#i`)
+      M.root.parts.forEach((pt, i) => { k.tag = `pirate_${name}>${pt.slot}#${i}`; k.baked({ parts: [pt] }, pirateMat, new THREE.Matrix4()); });
+      k.tag = '';
+      k.baked({ parts: [], ink: M.root.ink, lines: M.root.lines }, pirateMat, new THREE.Matrix4());
+    } else k.baked(M.root, pirateMat, new THREE.Matrix4());
+    bakeCols(k, M.cols);
+    if (M.searchlight) { // (military_kit's light: the housing tips 0.35 rad down toward +z about its trunnion at 1.7 m)
+      const sl = new THREE.Group();
+      sl.add(part(0xffffff, (q) => q.baked(M.searchlight, pirateMat, new THREE.Matrix4())));
+      const head = new THREE.Group();
+      head.position.y = 1.7;
+      head.rotation.x = 0.35;
+      head.add(beamCone(40));
+      sl.add(head);
+      sl.userData.spin = 0.5;
+      k.dyn(sl, M.searchlight.pos.x, M.searchlight.pos.y, M.searchlight.pos.z);
     }
-    for (let i = 0; i < 14; i++) {
-      const sp = freeSpot(occ, 6, 20, 95, rr);
-      if (!sp) continue;
-      shanty(k, sp[0], sp[1], 5 + rr() * 6, 3 + rr() * 4, 5 + rr() * 5, rust[i % 4], Math.atan2(-sp[0], -sp[1]), rr);
-    }
-    for (let i = 0; i < 3; i++) {
-      const sp = freeSpot(occ, 8, 30, 90, rr);
-      if (sp) junkHeap(k, sp[0], sp[1], 6, 4, 22, rr);
-    }
-    // lookout tower with a searchlight
-    const tx = -30, tz = 30, th = 18;
-    k.at(tx, tz);
-    lattice(k, 0, 0, th, 2.2, 1.4, 4, T(0x3a3a3a), T(RUST), { r: 0.2 });
-    k.box(4.4, 0.4, 4.4, T(0x6b5a3a), 0, th, 0, { outline: 0.05 });
-    for (const s of [-1, 1]) { k.box(4.4, 1, 0.15, T(RUST), 0, th + 0.4, s * 2.15, { outline: 0 }); k.box(0.15, 1, 4.4, T(RUST), s * 2.15, th + 0.4, 0, { outline: 0 }); }
-    k.add(prism(5, 5, 1.6), T(0x3a3a3a), 0, th + 2.8, 0, { outline: 0.05 });
-    for (const s of [-1, 1]) k.beam([s * 2, th + 0.4, -2], [s * 2, th + 2.8, -2], 0.08, T(DARK), { outline: 0 });
-    k.blinker(0, th + 5, 0, 0xff9f1c, 0.4);
-    k.solid(2.2, th / 2, 2.2, 0, 0);
+    for (const f of M.fires) flames(k, f.pos.x, f.pos.y, f.pos.z, f.data.s || 1);
+    M.crates.forEach((c, i) => cargoStack(k, c.pos.x, c.pos.z, c.data.n || 1, looted(i), c.data.yaw || 0));
     k.at();
-    searchlight(k, tx, th + 0.4, tz, 40);
-    // green light string round the yard
-    const ring = [];
-    for (let i = 0; i <= 8; i++) { const a = (i / 8) * TAU * 0.75 + 0.3; ring.push([Math.cos(a) * 48, 5, Math.sin(a) * 48]); }
-    lightString(k, ring, [0x7dff3a, 0x2ee6ff, 0x7dff3a, 0xff9f1c], 7, 1.3);
-    for (const [x, y, z] of ring) k.cyl(0.15, 0.2, y, 6, T(DARK), x, 0, z, { outline: 0.03 });
   });
 }
 
-// Pirate camp: tents, crates, a flickering fire pit, green lights.
+// a fire's flicker: three glowing cones (orange, yellow, red) that pulse and turn, its foot at (x, y, z), s its size
+function flames(k, x, y, z, s = 1) {
+  for (let i = 0; i < 3; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry((0.9 - i * 0.2) * s, (2 - i * 0.3) * s, 6), glow([0xff9f1c, 0xffd23f, 0xff2a4a][i]));
+    f.userData.tick = (o, dt, t) => { o.scale.set(1, 0.8 + Math.abs(Math.sin(t * 9 + i * 2)) * 0.5, 1); o.rotation.y += dt * 2; };
+    k.dyn(f, x + (i - 1) * 0.4 * s, y + (1 - i * 0.15) * s * 0.9, z + (i % 2) * 0.4 * s);
+  }
+}
+
+export function buildDen(world, loc) {
+  if (loc.id === 'rustmoon') dressPirate(world, loc, 'hold', 0, 6151);
+  else dressPirate(world, loc, 'den', DEN_YAW[loc.id] || 0, 6151 + loc.id.length * 7);
+}
+
 export function buildPirateCamp(world, loc) {
-  settle(world, loc, 5101 + loc.id.length * 11, (k, { rr }) => {
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU + rr(), x = Math.cos(a) * 28, z = Math.sin(a) * 28;
-      k.at(x, z, a);
-      if (i % 2) {
-        k.add(prism(6, 4.6, 3.2), T([0x6b5a3a, 0x5a3a5a, 0x4f5a42][i % 3]), 0, 0, 0, { outline: 0.08 });
-        k.box(0.1, 2, 1.6, T(0x1d1a29), 3.02, 0, 0, { outline: 0 });
-        k.solid(3, 1.6, 2.3, 0, 0);
-      } else shanty(k, 0, 0, 6, 3.6, 5, [0x8a4b2a, 0x6b5a3a][i % 2], 0, rr);
-      k.at();
-      crate(k, x * 0.75 + 2, 0, z * 0.75, 1.1, 0x5a3a22, a);
-    }
-    // fire pit (the camp flag is at the centre)
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; k.add(new THREE.DodecahedronGeometry(0.5, 0), T(0x55505e), Math.cos(a) * 2, 0.3, 8 + Math.sin(a) * 2, { outline: 0.03 }); }
-    for (let i = 0; i < 3; i++) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.9 - i * 0.2, 2 - i * 0.3, 6), glow([0xff9f1c, 0xffd23f, 0xff2a4a][i]));
-      f.userData.tick = (o, dt, t) => { o.scale.set(1, 0.8 + Math.abs(Math.sin(t * 9 + i * 2)) * 0.5, 1); o.rotation.y += dt * 2; };
-      k.dyn(f, (i - 1) * 0.4, 0.9, 8 + (i % 2) * 0.4);
-    }
-    lightString(k, [[-14, 4, -8], [0, 4.6, -16], [14, 4, -8]], [0x7dff3a, 0xff9f1c], 7, 1);
-    for (const [x, z] of [[-14, -8], [0, -16], [14, -8]]) k.cyl(0.12, 0.16, 4, 6, T(DARK), x, 0, z, { outline: 0.02 });
-  });
+  dressPirate(world, loc, 'camp', 0, 5101 + loc.id.length * 11);
 }
 
 // canvas terminal page of phosphor text lines

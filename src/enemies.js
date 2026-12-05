@@ -5,7 +5,7 @@ import { Ragdoll } from './ragdoll.js';
 import { makeRunner, makeRover, makeTurret, turretTick, makeCrate, makePylon, ScarfSim, plantLeg, flatFwd } from './models.js';
 import { fireFlak } from './flak.js';
 import { randRange } from './rng.js';
-import { FACTIONS, defenseSpots } from './locations.js';
+import { FACTIONS, defenseSpots, denSpot } from './locations.js';
 import { frameQuat, greatCircle, arcDist, darkness, tangent, randomTangent } from './geo.js';
 import { FOES, BOSS_MODELS } from './storyAssets.js';
 
@@ -334,7 +334,7 @@ export class Enemies {
   // Every pirate den has a signal pylon: destroy it to shut the den down for a while.
   setupCore(l) {
     const g = this.game;
-    const off = l.camp ? [0, 18] : [24, 24];
+    const off = l.camp ? [0, 18] : denSpot(l, 24, 24); // (on the den's plan, turned with it)
     const p = this.ground(g.world.toWorld(l, off[0], 0, off[1]));
     const up = p.clone().normalize();
     const m = makePylon();

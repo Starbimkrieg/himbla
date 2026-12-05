@@ -4,7 +4,7 @@ import { buildZbornakLab } from './labWorld.js';
 import { toon, ink, inkMat, glow, textSprite, nameTag, setMask, vcMaterial, vcable, paintVertices, dropFloorFaces, shellGeo, shellBounds, INK_DIST, withToonBias } from './toon.js';
 import { fixtureModel, makeDish, makeFigure, figureWalk, figureStand, makeRocket, makeShuttle, makePlanets, makeHoverCar, POWER_DOCK, wingModel, HABITAT_DOCK } from './models.js';
 import { mulberry32, clamp } from './rng.js';
-import { FACTIONS, defenseSpots, ILMB_WINGS_AT, ILMB_BOARD } from './locations.js';
+import { FACTIONS, defenseSpots, ILMB_WINGS_AT, ILMB_BOARD, denSpot } from './locations.js';
 import { buildIlmbCore, buildIlmbWall, buildIlmbQuarters, buildIlmbRocketPad, bakeIlmbInto, bakeIlmbPiece, ilmbBlender } from './ilmbCore.js';
 import { LOOP_R, GATES, AVENUE, INNER_STOPS, BUS_PADS, SHIP_PADS, ROCKET, QUARTERS, at as ilmbAt, yawFor } from './ilmbLayout.js';
 import { bendPoint, bendQuat, unbendPoint } from './curve.js';
@@ -178,6 +178,9 @@ export const lakeMaterial = () => new THREE.ShaderMaterial({
 
 // Builds everything on the Moon. Each settlement has its own local frame (Y = local up, XZ = its
 // plateau) and is in the scene only while the camera is near enough to see it.
+// a figure's patch (addFigures opts.area): anywhere on the ring r0 to r1 round the place's middle
+const ringArea = (r0, r1) => (out) => { const a = Math.random() * Math.PI * 2, d = r0 + Math.random() * (r1 - r0); out.set(Math.cos(a) * d, 0, Math.sin(a) * d); };
+
 export class World {
   constructor(scene, planet, colliders, locations) {
     this.scene = scene;
@@ -1369,16 +1372,16 @@ export class World {
     this.zoneWalls.push({ loc, mat });
   }
 
-  // Pirate dens (settlements.js): shanties, wrecks, junk heaps, lookout tower, green lights.
+  // Pirate dens (settlements.js buildDen: the Blender den, turned per den, or Rustmoon Hold); the flag and the heat lamps
+  // (sickly orange pools in the dark) on the spots its plan keeps clear, turned with it (denSpot)
   buildGulch(loc) {
     buildDen(this, loc);
-    this.flag(loc, 20, 20, [0x111111, 0x111111], 18);
-    // heat lamps: sickly orange pools in the dark
+    this.flag(loc, ...denSpot(loc, 20, 20), [0x111111, 0x111111], 18);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
-      this.lamp(loc, Math.cos(a) * 60, Math.sin(a) * 60, 0xff9f1c, 5, 14);
+      this.lamp(loc, ...denSpot(loc, Math.cos(a) * 60, Math.sin(a) * 60), 0xff9f1c, 5, 14);
     }
-    this.addFigures(loc, 6, { kind: 'worker', look: () => ({ suit: 0x3a2b4f, helmet: 0x2b2b2b, visor: 0x7dff3a }) });
+    this.addFigures(loc, 6, { kind: 'worker', look: () => ({ suit: 0x3a2b4f, helmet: 0x2b2b2b, visor: 0x7dff3a }), area: ringArea(8, 22) }); // (the open yard)
   }
 
   buildCamp(loc) {
@@ -1388,7 +1391,7 @@ export class World {
       const a = (i / 3) * Math.PI * 2;
       this.lamp(loc, Math.cos(a) * 14, Math.sin(a) * 14, 0x7dff3a, 4, 12);
     }
-    this.addFigures(loc, 3, { kind: 'worker', look: () => ({ suit: 0x3a2b4f, helmet: 0x2b2b2b, visor: 0x7dff3a }) });
+    this.addFigures(loc, 3, { kind: 'worker', look: () => ({ suit: 0x3a2b4f, helmet: 0x2b2b2b, visor: 0x7dff3a }), area: ringArea(4, 20) }); // (inside the ring of shelters)
   }
 
   // ---------- traffic: freighters, shuttle-buses, road-trains (see traffic.js) ----------

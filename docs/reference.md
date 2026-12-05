@@ -444,7 +444,8 @@ src/
   world.js         sky, settlement layout, colliders, ambient life
   settlements.js   detailed settlements and landmarks; the Kepler towns laid out from keplerLayout.js with kepler.glb's
                    pieces (buildTown, keplerPiece, keplerDome, keplerHall, keplerTunnel); the military bases from
-                   military.glb (dressMilitary)
+                   military.glb (dressMilitary); the pirate dens, Rustmoon Hold and the camps from pirate.glb
+                   (buildDen, buildPirateCamp; a den turned per den by locations.js DEN_YAW, denSpot)
   market.js        Meridian stock market for the ticker
   traffic.js       pads, flights, passengers, roads, land-trains, cars; roads inside a place (loc.inner: the ILMB's inner
                    ring and gate roads, driven by cars and buggies) and its own traffic
@@ -502,6 +503,9 @@ src/
     military.glb     the four military bases whole, Daedalus's in draft A "Redoubt", Vostok's in B "Blockhouse"
                      (colliders, gun mounts, the turning radar and searchlight, container stacks and the dish, flag and
                      flood masts' spots as pivots; models.js militaryModel)
+    pirate.glb       the pirate places whole: a den (draft B "Stackyard", for all three), Rustmoon Hold (draft A
+                     "Boneyard", its wrecks banked with regolith), a camp (B) (colliders, the turning searchlight, the
+                     fires and the stolen container stacks as pivots; models.js pirateModel)
     outposts.glb     the small outposts built in Blender (the kinds in staticContract.js GLB_KINDS; ?outpostGlb=0 for the
                      code-built ones; spec in docs/outpost-glb.md)
 tools/
@@ -609,8 +613,11 @@ tools/
                               on kepler_kit.py's frame and helpers; their colliders and the game's marks
     military_plan.py       the bases' plan: a whole base or post from the kit, and its layout check (build_military.py
                               and proposals/military_base.py)
+    build_pirate.py        -> pirate.glb, the pirate places (docs/pirate-proposals: B for the dens and camps, A for the Hold)
     pirate_kit.py          the pirate dens' kit in two drafts (docs/pirate-proposals): A "Boneyard", B "Stackyard"; on
-                              military_kit.py's (and so kepler_kit.py's) frame and helpers
+                              military_kit.py's (and so kepler_kit.py's) frame and helpers; their colliders and the game's marks
+    pirate_plan.py         the pirate places' plan: a den, the Hold's ring, a camp, the pieces, and the layout check
+                              (build_pirate.py and proposals/pirate_den.py)
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
@@ -631,8 +638,8 @@ tools/
                            ../military_kit.py): military_base.py (a base, a post or the pieces of draft A or B, on
                            ../military_plan.py; a base prints its layout check),
                            preview_military.py (renders them); the pirate dens' drafts (docs/pirate-proposals, on
-                           ../pirate_kit.py): pirate_den.py (a den, Rustmoon Hold, a camp or the pieces of draft A or B,
-                           each set printing its layout check), preview_pirate.py (renders them)
+                           ../pirate_kit.py): pirate_den.py (a den, Rustmoon Hold, a camp or the pieces of draft A or B, on
+                           ../pirate_plan.py; each set prints its layout check), preview_pirate.py (renders them)
 ```
 
 **Blender models:** each builder runs in Blender's Scripting tab or headless (`tools/setup-blender.sh` installs

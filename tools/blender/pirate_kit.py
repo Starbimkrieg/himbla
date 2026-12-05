@@ -69,17 +69,28 @@ def barrel(x, z, slot="rust", lying=False):
         put(slot, 0.03, cyl(x, 0.55, z, 0.45, 1.1, 10))
         for y in (0.3, 0.8):
             put("dark", 0.0, cyl(x, y, z, 0.465, 0.06, 10))
+        kcyl(x, z, 0.45, 0, 1.1)
+
+
+def fire(x, y, z, s=1.0):
+    """a fire: in the game a `fire` mark (its flicker, s its size), in the drafts a glowing cone"""
+    if BUILD[0]:
+        with at(x, z):
+            mark("fire", y, s=s)
+        return
+    put("fire", 0.0, cyl(x, y + 0.75 * s, z, 0.8 * s, 1.5 * s, 6, rt=0.0))
 
 
 def burn_barrel(x, z):
-    """a barrel burning scrap: its fire is the game's (a flicker), drawn here as a glowing cone"""
+    """a barrel burning scrap: its fire is the game's (a flicker)"""
     barrel(x, z, "rustdk")
-    put("fire", 0.0, cyl(x, 1.45, z, 0.3, 0.8, 6, rt=0.0))
+    fire(x, 1.05, z, 0.4)
 
 
 def post_lamp(x, z, h=4.5, slot="wlit"):
     """a girder offcut with a caged lamp on an arm toward +z"""
     put("steel", 0.02, bx(x - 0.09, 0, z - 0.09, x + 0.09, h, z + 0.09))
+    kbox(x - 0.09, 0, z - 0.09, x + 0.09, h, z + 0.09)
     put("steel", 0.0, strut((x, h - 0.1, z), (x, h - 0.1, z + 0.7), 0.04, 4))
     put("dark", 0.02, cyl(x, h - 0.23, z + 0.7, 0.16, 0.2, 8))
     put(slot, 0.0, ball(x, h - 0.4, z + 0.7, 0.15, 8, 6))
@@ -92,6 +103,7 @@ def light_string(pts, h=5.0, sag=1.2, n=6, poles=True):
         if poles:
             put("dark", 0.02, cyl(x, h / 2, z, 0.1, h, 6, rt=0.07))
             put("dark", 0.0, cyl(x, 0.1, z, 0.25, 0.2, 6))
+            kcyl(x, z, 0.1, 0, h)
         if i == 0:
             continue
         ax, az = pts[i - 1]
@@ -111,6 +123,8 @@ def heap(R, H, n, seed):
     rr = random.Random(seed).random
     top = R * 0.22
     put("khaki", 0.06, cyl(0, H / 2 - 0.05, 0, R, H, 20, rt=top))
+    kring(R, top, -0.05, H - 0.05, n=12)                                   # the mound: its slope as slabs, its top
+    kcyl(0, 0, top, H - 0.45, H - 0.05)
     hh = lambda r: H if r < top else H * (R - r) / (R - top)
     for _ in range(n):
         r = math.sqrt(rr()) * R * 0.9
@@ -155,18 +169,18 @@ def clutter(seed):
             with at(x, z, rr() * TAU):
                 barrel(0, 0, PATCH[int(rr() * len(PATCH))], lying=True)
         elif k == 2:
-            put("tire", 0.04, xf(torus(0.75, 0.3, 12, 6), (x, 0.3, z), (0, rr() * TAU, 0)))
+            put("tire", 0.04, xf(torus(0.75, 0.3, 12, 6), (x, 0.28, z), (0, rr() * TAU, 0)))   # (2 cm into the ground)
         else:
             put(PATCH[int(rr() * len(PATCH))], 0.03, box(x, 0.05, z, 1.6 + rr() * 1.4, 0.1, 1.0 + rr(), (0, rr() * TAU, 0)))
 
 
 def campfire():
-    """a fire pit: a ring of rocks round a steel firebox; the flame is the game's (drawn here as a glowing cone)"""
+    """a fire pit: a ring of rocks round a steel firebox; the flame is the game's (fire())"""
     for i in range(8):
         a = i / 8 * TAU
         put("slate", 0.03, ball(math.cos(a) * 1.9, 0.25, math.sin(a) * 1.9, 0.5, 6, 4, (1.0, 0.7, 1.0)))
     put("steel", 0.03, cyl(0, 0.25, 0, 1.0, 0.5, 10, rt=1.2))
-    put("fire", 0.0, cyl(0, 1.2, 0, 0.8, 1.5, 6, rt=0.0))
+    fire(0, 0.45, 0)
 
 
 def ladder_up(x, z, y0, y1, yaw=0.0, w=0.46):
@@ -191,6 +205,10 @@ def stair(x0, x1, z0, y0, z1, y1, slot="steel"):
         put("dark", 0.0, bx(x0, y - 0.04, z - 0.14, x1, y + 0.02, z + 0.14))
     for sx in (x0, x1):
         rail("steel", [(sx, y0, z0), (sx, y1, z1)], every=2.5)
+    if z0 < z1:
+        kslope(x0, x1, z0, y0, z1, y1, 0.3)
+    else:
+        kslope(x0, x1, z1, y1, z0, y0, 0.3)
 
 
 # =====================================================================================================================
@@ -218,6 +236,7 @@ def hull_patches(r, yc, x0, x1, a0, a1, n, seed, frames=()):
 
 BERM = [None]        # the last wreck_berm's bounds in its frame (x0, z0, x1, z1), for the layout check
 PROF = [(0.0, 1.0), (0.3, 0.97), (0.65, 0.78), (1.0, 0.45), (1.35, 0.14), (1.55, 0.0)]   # the bank's face: (out, up) / its height
+PROF_COL = [(0.0, 1.0), (0.45, 0.89), (1.1, 0.36), (1.55, 0.0)]                         # ... and its colliders' (within 0.05 of it)
 
 
 def wreck_berm(L, r, yc, H, seed, gaps=(), bow=False):
@@ -270,10 +289,10 @@ def wreck_berm(L, r, yc, H, seed, gaps=(), bow=False):
             if bow and p[0] > L / 2 - 4:
                 hb *= 1.0 + 0.35 * min(1.0, (p[0] - L / 2 + 4) / 6)
             end = min(s, tot - s)
-            hb *= 0.1 + 0.9 * (lambda t: t * t * (3 - 2 * t))(min(1.0, end / 5.0))
+            hb *= 0.1 + 0.9 * (lambda t: t * t * (3 - 2 * t))(min(1.0, end / 8.0))
             nx, nz = nrm
             o = lambda h, d: (ol(h)[0] + nx * d, h, ol(h)[1] + nz * d)
-            j = 0.9 + 0.2 * rr()
+            j = 1.0 + 0.1 * math.sin(s / 3.7 + ph[3])                     # (its reach, varying smoothly along it)
             hbs.append((hb, j))
             ring = [o(-0.2, -0.45)] + [o(hb * k / 4, -0.14) for k in range(5)]
             top = ol(hb)
@@ -297,6 +316,38 @@ def wreck_berm(L, r, yc, H, seed, gaps=(), bow=False):
         if _berm_outward(verts, faces) < 0:
             faces = [f[::-1] for f in faces]
         put("spoil", 0.08, (verts, faces), sharp=1.2)
+        tops = [ol(hb) for (ol, nrm, s, p), (hb, j) in zip(secs, hbs)]
+        # its colliders: three slabs down its face (PROF_COL: within about 0.2 m of it), in strips along the bank: a strip
+        # per pair of sections, split where its height changes fast (the tapers: a slab can't lean along the bank) and
+        # merged where it hardly changes (up to 6 m), each at its middle's height
+        lerp = lambda a, b, t: a + (b - a) * t
+        strips = []                                                           # (from, to, height, reach, normal)
+        for i in range(n - 1):
+            (h0, j0), (h1, j1) = hbs[i], hbs[i + 1]
+            nrm = secs[i][1] if secs[i][1] == secs[i + 1][1] else (secs[i][1][0] + secs[i + 1][1][0], secs[i][1][1] + secs[i + 1][1][1])
+            m = max(1, math.ceil(abs(h1 - h0) / 0.3))
+            for q in range(m):
+                t0, t1 = q / m, (q + 1) / m
+                strips.append(((lerp(tops[i][0], tops[i + 1][0], t0), lerp(tops[i][1], tops[i + 1][1], t0)),
+                               (lerp(tops[i][0], tops[i + 1][0], t1), lerp(tops[i][1], tops[i + 1][1], t1)),
+                               (lerp(h0, h1, t0), lerp(h0, h1, t1)), lerp(j0, j1, (t0 + t1) / 2), nrm))
+        merged = []
+        for st in strips:
+            if merged:
+                pa, pb, (lo, hi), jj, nn = merged[-1]
+                lo2, hi2 = min(lo, *st[2]), max(hi, *st[2])
+                if nn == st[4] and hi2 - lo2 < 0.3 and math.dist(pa, st[1]) < 6.0:
+                    merged[-1] = (pa, st[1], (lo2, hi2), (jj + st[3]) / 2, nn)
+                    continue
+            merged.append((st[0], st[1], (min(st[2]), max(st[2])), st[3], st[4]))
+        for pa, pb, (lo, hi), j, (nx, nz) in merged:
+            hb = (lo + hi) / 2
+            if hb < 0.45:
+                continue
+            w = math.dist(pa, pb) + 0.1
+            with at((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, math.atan2(nx, nz)):
+                for (ua, va), (ub, vb) in zip(PROF_COL, PROF_COL[1:]):
+                    kslope(-w / 2, w / 2, ua * hb * j, va * hb, ub * hb * j, vb * hb, 0.8)
         for (ol, nrm, s, p), (hb, j) in list(zip(secs, hbs))[1:-1]:       # scrap in the bank, sunk 0.45 under its face
             for _ in range(int(rr() * 1.8) if hb > 1.0 else 0):
                 top = ol(hb)
@@ -358,6 +409,9 @@ def wreck(L, r=7.0, sink=0.72, opened=True, bridge=True, seed=1, slot="hull", be
     for z, y in ((-2.6, yc + 1.2), (2.6, yc + 1.2), (0, yc - 2.0)):
         if y - 1.6 > 0:
             put("steel", 0.05, cyl(-L / 2 - 1.2, y, z, 0.9, 2.4, 12, rt=1.6, rot=(0, 0, PI / 2)))
+            for k in range(2):                                                # its collider: two lying drums
+                with at(-L / 2 - 0.6 - k * 1.2, z, PI / 2):
+                    khcyl(0, y, 0, 1.075 + k * 0.35, 1.2)
             put("dark", 0.0, cyl(-L / 2 - 2.3, y, z, 1.54, 0.06, 12, rot=(0, 0, PI / 2)))
     if bridge:
         xb = -L / 2 + 4
@@ -371,7 +425,40 @@ def wreck(L, r=7.0, sink=0.72, opened=True, bridge=True, seed=1, slot="hull", be
         put("light", 0.03, xf(sector([(0.05, -0.04), (1.1, -0.04), (1.1, 0.04), (0.05, 0.04)], 0, TAU, 10), (xb + 4.5, yc + r + 4.2, 1.6), (0.5, 0, 0.3)))
     if berm:
         wreck_berm(L, r, yc, berm, seed + 31, ((xo0 - 0.3, xo1 + 0.3),) if opened else (), bow)
+    wreck_cols(L, r, yc, xo0, xo1, A0, A1, opened, bridge)
     return yc
+
+
+def wreck_cols(L, r, yc, xo0, xo1, A0, A1, opened, bridge):
+    """a wreck's colliders: its tube lying along x (open between xo0 and xo1: the shell over the top and down the back as
+    slabs, a slab per rib across the opening), the bow in slices, the wheelhouse"""
+    def tube(xa, xb):
+        with at((xa + xb) / 2, 0, PI / 2):
+            khcyl(0, yc, 0, r, xb - xa)
+
+    def arc(a0, a1, rad, n):                                  # (the frame turned so its z is the hull's x: points (-z, y))
+        return [(-rad * math.sin(a0 + (a1 - a0) * i / n), yc - rad * math.cos(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    if opened:
+        tube(-L / 2, xo0)
+        tube(xo1, L / 2)
+        with at(0, 0, PI / 2):
+            kprofile(arc(A1, math.acos(-yc / r) + PI, r, 14), xo0, xo1, 0.5)     # (down to the ground at the back)
+            x = xo0 + 1.6
+            while x < xo1 - 1.0:
+                kprofile(arc(A0, A1, r - 0.04, 5), x - 0.18, x + 0.18, 0.3)
+                x += 3.2
+    else:
+        tube(-L / 2, L / 2)
+    n = 4
+    for i in range(n):                                        # the bow: a ball 0.75 r long, in slices
+        x0, x1 = L / 2 + 0.75 * r * i / n, L / 2 + 0.75 * r * (i + 1) / n
+        rs = math.sqrt(max(r * r - (((x0 + x1) / 2 - L / 2) / 0.75) ** 2, 0.0))
+        with at((x0 + x1) / 2, 0, PI / 2):
+            khcyl(0, yc, 0, rs, x1 - x0)
+    if bridge:
+        xb = -L / 2 + 4
+        kbox(xb, yc + r - 1.0, -3.4, xb + 7, yc + r + 2.6, 3.4)
+        kbox(xb - 0.4, yc + r + 2.6, -3.8, xb + 7.6, yc + r + 2.95, 3.8)
 
 
 def hall_a(liv="rustmoon", L=40.0, r=7.0):
@@ -388,24 +475,28 @@ def hall_a(liv="rustmoon", L=40.0, r=7.0):
             cwin(1.4, 1.2, CW / 2, 1.2, 0.8)
     gx0, gx1 = xo0 + 0.6, xo0 + 20.3
     put("dark", 0.03, bx(gx0, 0.4 + CH, -4.3, gx1, 0.4 + CH + 0.12, -0.8))          # the gallery on the rooms
+    kbox(gx0, 0.4 + CH, -4.3, gx1, 0.4 + CH + 0.12, -0.8)
     rail("steel", [(gx1 - 1.25, 0.52 + CH, -0.85), (gx0, 0.52 + CH, -0.85)])
     rail("steel", [(gx1, 0.52 + CH, -0.85), (gx1, 0.52 + CH, -4.2)])
     with at(gx1 - 0.6, 0, 0):                                                    # the stair up onto the gallery's end
         stair(-0.6, 0.6, 3.2, 0.4, -0.8, 0.52 + CH)
     with at(xo0 + 10.5, -5.15, 0, 0):                                             # the clan's jaw, hung from the shell
         put("dark", 0.04, bx(-4, 5.2, 0, 4, 7.6, 0.2))
+        kbox(-4, 5.2, 0, 4, 7.6, 0.2)
         jaw(0, 6.4, 0.2, 6.6, 1.8, 6, "rustmoon_lit")
         for sx in (-3, 3):
             put("steel", 0.0, strut((sx, 7.6, 0.05), (sx, yc + math.sqrt((r - 0.3) ** 2 - 5.15 ** 2) - 0.05, 0.05), 0.05, 4))
     # the awning: corrugated plate on two rows of posts, out from the hull's flank over the yard
     ax0, ax1, z0, z1 = -9.0, 7.0, 7.1, 12.0
     put("bare", 0.06, xf(extrude([(z0, 4.0), (z1, 3.5), (z1, 3.66), (z0, 4.16)], ax1 - ax0, "x")[:2], ((ax0 + ax1) / 2, 0, 0)))
+    kslope(ax0, ax1, z0, 4.16, z1, 3.66, 0.16)
     for i in range(9):
         x = ax0 + 0.6 + i * (ax1 - ax0 - 1.2) / 8
         put("dark", 0.0, xf(extrude([(z0, 4.16), (z1, 3.66), (z1, 3.666), (z0, 4.166)], 0.14, "x")[:2], (x, 0, 0)))
     for x in (ax0 + 0.4, (ax0 + ax1) / 2, ax1 - 0.4):
         for z in (z0 + 0.3, z1 - 0.3):
             put("steel", 0.03, bx(x - 0.1, 0, z - 0.1, x + 0.1, 4.0 - (z - z0) / (z1 - z0) * 0.5 - 0.2, z + 0.1))
+            kbox(x - 0.1, 0, z - 0.1, x + 0.1, 4.0 - (z - z0) / (z1 - z0) * 0.5 - 0.2, z + 0.1)
         put("steel", 0.0, xf(extrude([(z0 + 0.1, 3.8), (z1 - 0.1, 3.3), (z1 - 0.1, 3.5), (z0 + 0.1, 4.0)], 0.16, "x")[:2], (x, 0, 0)))
     light_string([(ax0 + 0.4, z1 - 0.15), (ax1 - 0.4, z1 - 0.15)], h=3.3, sag=0.4, n=10, poles=False)
     for x in (-11.0, 9.5):
@@ -422,6 +513,7 @@ def cbody(slot, ln=CL, y0=0.0, ink=0.05, posts=True):
     """a container's shell as a building, long along x, its doors at -x: the box, rust and patches painted on its long
     faces, dark corner posts, the lock bars"""
     put(slot, ink, bx(-ln / 2, y0, -CW / 2, ln / 2, y0 + CH, CW / 2))
+    kbox(-ln / 2, y0, -CW / 2, ln / 2, y0 + CH, CW / 2)
     rr = _GRIME.random
     for sz in (-1, 1):
         if rr() < 0.7:
@@ -471,6 +563,7 @@ def shack_a(w=6.0, d=5.0, h=3.6, slot="hull2", seed=1, awning=True, mark=True):
     rr = random.Random(seed).random
     hb = h - d * 0.2
     put(slot, 0.06, extrude([(-d / 2, 0), (d / 2, 0), (d / 2, h), (-d / 2, hb)], w, "x"))
+    kbox(-w / 2, 0, -d / 2, w / 2, hb, d / 2)
     for sx in (-1, 1):                                                            # the girder corners
         for sz in (-1, 1):
             put("steel", 0.02, bx(sx * w / 2 - 0.1, 0, sz * d / 2 - 0.1, sx * w / 2 + 0.1, (h if sz > 0 else hb) - 0.02, sz * d / 2 + 0.1))
@@ -478,6 +571,7 @@ def shack_a(w=6.0, d=5.0, h=3.6, slot="hull2", seed=1, awning=True, mark=True):
     yl = lambda z: hb + (z + d / 2) * (h - hb) / d
     put("bare", 0.05, xf(extrude([(-d / 2 - o, yl(-d / 2 - o) - 0.02), (d / 2 + o, yl(d / 2 + o) - 0.02), (d / 2 + o, yl(d / 2 + o) + 0.14),
                                   (-d / 2 - o, yl(-d / 2 - o) + 0.14)], w + 2 * o, "x")[:2], (0, 0, 0)))
+    kslope(-w / 2 - o, w / 2 + o, -d / 2 - o, yl(-d / 2 - o) + 0.14, d / 2 + o, yl(d / 2 + o) + 0.14, h - hb + 0.4)   # (down past the eave)
     with at(0, -d / 2, PI):                                                      # patches: the back and the -x side
         for i in range(2):
             pw, ph = 1.0 + rr() * 1.6, 0.8 + rr() * 0.8
@@ -501,8 +595,10 @@ def shack_a(w=6.0, d=5.0, h=3.6, slot="hull2", seed=1, awning=True, mark=True):
     if awning:
         ax = -w / 4
         put("olive", 0.04, xf(extrude([(d / 2 - 0.05, 2.55), (d / 2 + 2.2, 2.3), (d / 2 + 2.2, 2.4), (d / 2 - 0.05, 2.65)], 2.6, "x")[:2], (ax, 0, 0)))
+        kslope(ax - 1.3, ax + 1.3, d / 2 - 0.05, 2.65, d / 2 + 2.2, 2.4, 0.12)
         for sx in (-1.15, 1.15):
             put("steel", 0.02, bx(ax + sx - 0.05, 0, d / 2 + 2.0, ax + sx + 0.05, 2.31, d / 2 + 2.1))
+            kbox(ax + sx - 0.05, 0, d / 2 + 2.0, ax + sx + 0.05, 2.31, d / 2 + 2.1)
         put("wlit", 0.0, ball(ax, 2.3, d / 2 + 1.0, 0.12, 6, 4))
     barrel(w / 2 + 0.7, d / 2 + 0.6, "rust")
     barrel(w / 2 + 1.6, d / 2 + 1.2, "ox_blue")
@@ -517,6 +613,9 @@ def lookout_a(th=15.0):
         for sz in (-1, 1):
             put("dark", 0.03, bx(sx * w0 - 0.5, 0, sz * w0 - 0.5, sx * w0 + 0.5, 0.4, sz * w0 + 0.5))
             put("rust", 0.03, strut(leg(sx, sz, 0.4), leg(sx, sz, th), 0.16, 4))
+            for i in range(3):                                                    # its collider in three steps
+                p = leg(sx, sz, 0.4 + (th - 0.4) * (i + 0.5) / 3)
+                kcyl(p[0], p[2], 0.2, 0.4 + (th - 0.4) * i / 3, 0.4 + (th - 0.4) * (i + 1) / 3)
     n = 3
     for i in range(n):
         y0, y1 = 0.4 + (th - 0.4) * i / n, 0.4 + (th - 0.4) * (i + 1) / n
@@ -525,6 +624,9 @@ def lookout_a(th=15.0):
             put("rustdk", 0.0, strut(leg(*a, y0), leg(*b, y1), 0.06, 4))
             put("rustdk", 0.0, strut(leg(*b, y0), leg(*a, y1), 0.06, 4))
     put("dark", 0.05, bx(-2.8, th, -2.8, 2.8, th + 0.3, 2.8))
+    kbox(-2.8, th, -2.8, 2.8, th + 0.3, 2.8)
+    kbox(-1.8, th + 0.3, -1.7, 1.8, th + 2.6, 2.0)
+    kbox(-2.1, th + 2.6, -2.0, 2.1, th + 2.85, 2.4)
     rail("steel", [(-0.5, th + 0.3, -2.7), (-2.7, th + 0.3, -2.7), (-2.7, th + 0.3, 2.7), (2.7, th + 0.3, 2.7), (2.7, th + 0.3, -2.7), (0.5, th + 0.3, -2.7)], every=1.8)
     # the wheelhouse: a raked window band facing +z and round the sides
     put("hullpale", 0.06, extrude([(-1.7, th + 0.3), (1.6, th + 0.3), (2.0, th + 2.6), (-1.7, th + 2.6)], 3.6, "x"))
@@ -557,11 +659,14 @@ def stockade_a(x0, x1, seed=1, h=3.6):
         x = x0 + (i + 0.5) * pw
         hh = h + (rr() - 0.5) * 1.6
         put(PATCH[int(rr() * len(PATCH))], 0.04, box(x, hh / 2, 0, pw + 0.15, hh, 0.16, (0, 0, (rr() - 0.5) * 0.06)))
+        kbox(x - pw / 2, 0, -0.08, x + pw / 2, hh, 0.08)
         if rr() < 0.35:                                                            # a second sheet over the seam
             put(PATCH[int(rr() * len(PATCH))], 0.03, box(x + pw / 2, 0.6 + hh * 0.3, 0.13, 1.0 + rr(), 1.0 + rr() * 1.2, 0.08, (0, 0, (rr() - 0.5) * 0.3)))
         put("steel", 0.02, bx(x - pw / 2 - 0.09, 0, -0.26, x - pw / 2 + 0.09, hh + 0.2, -0.08))
+        kbox(x - pw / 2 - 0.09, 0, -0.26, x - pw / 2 + 0.09, hh + 0.2, -0.08)
         put("steel", 0.02, cyl(x - pw / 2, hh + 0.5, -0.17, 0.12, 0.6, 4, rt=0.0))
     put("steel", 0.02, bx(x1 - 0.09, 0, -0.26, x1 + 0.09, h + 0.2, -0.08))
+    kbox(x1 - 0.09, 0, -0.26, x1 + 0.09, h + 0.2, -0.08)
     put("steel", 0.02, cyl(x1, h + 0.5, -0.17, 0.12, 0.6, 4, rt=0.0))
 
 
@@ -607,8 +712,10 @@ def shack_b(var=0, seed=1, mark=True):
     cdoor(-1.3, 0, CW / 2)
     cwin(1.3, 1.45, CW / 2)
     put("bare", 0.04, xf(extrude([(CW / 2 - 0.05, 2.35), (CW / 2 + 1.8, 2.15), (CW / 2 + 1.8, 2.25), (CW / 2 - 0.05, 2.45)], 3.6, "x")[:2], (-0.6, 0, 0)))
+    kslope(-2.4, 1.2, CW / 2 - 0.05, 2.45, CW / 2 + 1.8, 2.25, 0.12)
     for sx in (-2.3, 1.1):
         put("steel", 0.02, bx(sx - 0.05, 0, CW / 2 + 1.6, sx + 0.05, 2.16, CW / 2 + 1.7))
+        kbox(sx - 0.05, 0, CW / 2 + 1.6, sx + 0.05, 2.16, CW / 2 + 1.7)
     if mark:
         with at(CL / 2, 0, PI / 2):
             jaw(0, 1.4, 0.02, 1.8, 0.8, 4)
@@ -622,6 +729,8 @@ def shack_b(var=0, seed=1, mark=True):
         with at(0.8, 0, 0, CH):
             put("hull2", 0.05, bx(-1.6, 0, -1.0, 1.6, 2.2, 1.0))
             put("roof", 0.04, bx(-1.85, 2.2, -1.2, 1.85, 2.36, 1.2))
+            kbox(-1.6, 0, -1.0, 1.6, 2.2, 1.0)
+            kbox(-1.85, 2.2, -1.2, 1.85, 2.36, 1.2)
             cwin(0.5, 1.2, 1.0, 1.0, 0.6)
             put("dark", 0.0, bx(-1.3, 0, 1.0, -0.5, 1.9, 1.006))
         rail("steel", [(-CL / 2 + 0.15, CH, CW / 2 - 0.15), (-CL / 2 + 0.15, CH, -CW / 2 + 0.15), (-1.0, CH, -CW / 2 + 0.15)], every=1.3)
@@ -665,8 +774,10 @@ def hall_b(liv="rustmoon"):
     cz0, cz1 = CW / 2, CW / 2 + 1.3
     xi = WX - CW / 2
     put("dark", 0.03, bx(-xi, y1 - 0.1, cz0, xi, y1, cz1))
+    kbox(-xi, y1 - 0.1, cz0, xi, y1, cz1)
     for sd in (-1, 1):
         put("dark", 0.03, bx(sd * xi, y1 - 0.1, cz0, sd * (xi - 1.3), y1, CL * 2 - CW / 2 - 0.2))
+        kbox(sd * xi, y1 - 0.1, cz1, sd * (xi - 1.3), y1, CL * 2 - CW / 2 - 0.2)
     for x in [-xi + 0.6 + i * (2 * xi - 1.2) / 8 for i in range(9)]:            # brackets to the boxes' faces
         put("steel", 0.0, strut((x, y1 - 0.1, cz1 - 0.1), (x, y1 - 1.0, cz0 + 0.02), 0.05, 4))
     for sd in (-1, 1):
@@ -682,6 +793,9 @@ def hall_b(liv="rustmoon"):
     with at(0, -0.1, 0, yr):
         put("hull2", 0.06, bx(-3.6, 0, -1.0, 3.6, 2.6, 1.1))
         put("roof", 0.05, bx(-4.0, 2.6, -1.3, 4.0, 2.8, 1.5))
+        kbox(-3.6, 0, -1.0, 3.6, 2.6, 1.1)
+        kbox(-4.0, 2.6, -1.3, 4.0, 2.8, 1.5)
+        kbox(-4.4, 4.0, -0.15, 4.4, 7.0, 0.05)
         cwin(-1.6, 1.4, 1.1, 1.6, 0.8)
         cwin(1.6, 1.4, 1.1, 1.6, 0.8)
         put("dark", 0.0, bx(-0.45, 0, 1.1, 0.45, 2.1, 1.106))
@@ -703,6 +817,7 @@ def lookout_b():
     for i in range(3):
         with at(0, 0, i * PI / 2, h):
             put(OX[(i * 2 + 1) % len(OX)], 0.06, bx(-CW / 2, 0, -CH / 2, CW / 2, CL, CH / 2))
+            kbox(-CW / 2, 0, -CH / 2, CW / 2, CL, CH / 2)
             for sx in (-1, 1):
                 for sz in (-1, 1):
                     put("dark", 0.02, bx(sx * (CW / 2 - 0.14), 0, sz * (CH / 2 - 0.14), sx * (CW / 2 + 0.02), CL, sz * (CH / 2 + 0.02)))
@@ -710,6 +825,7 @@ def lookout_b():
                 cwin(0, CL * 0.6, CH / 2, 1.0, 0.7)
         h += CL
     put("dark", 0.05, bx(-2.4, h, -2.4, 2.4, h + 0.2, 2.4))
+    kbox(-2.4, h, -2.4, 2.4, h + 0.2, 2.4)
     for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         put("steel", 0.0, strut((sx * 1.2, h - 1.6, sz * 1.2), (sx * 2.3, h, sz * 2.3), 0.06, 4))
     rail("steel", [(2.3, h + 0.2, 0.7), (2.3, h + 0.2, 2.3), (-2.3, h + 0.2, 2.3), (-2.3, h + 0.2, -2.3), (2.3, h + 0.2, -2.3), (2.3, h + 0.2, -0.7)], every=1.6)
@@ -774,5 +890,7 @@ def tent_b(L=6.0, r=1.8, slot="fabric"):
     for z in (-L / 2 + 1.2, 0.0, L / 2 - 1.2):
         put("khaki", 0.0, xf(sector([(r, -0.12), (r + 0.06, -0.12), (r + 0.06, 0.12), (r, 0.12)], 0, PI, 12), (0, 0, z), (-PI / 2, 0, 0)))
     put("bare", 0.04, bx(-0.9, 0, L / 2 - 0.3, 0.9, 2.0, L / 2 + 1.2))
+    khcyl(0, 0, 0, r, L)
+    kbox(-0.9, 0, L / 2 - 0.3, 0.9, 2.0, L / 2 + 1.2)
     put("dark", 0.0, bx(-0.5, 0.05, L / 2 + 1.2, 0.5, 1.85, L / 2 + 1.206))
     put("wlit", 0.0, ball(0.68, 1.9, L / 2 + 1.3, 0.1, 6, 4))
