@@ -50,7 +50,7 @@ All six sets pass with no problems.
 
 **Audits:** the structure and style audits (the blender skill's) were run on the pieces of both drafts and on each set.
 What they still report is meant:
-- the bars stuck in the junk heaps are free ends;
+- the bars stuck in the junk heaps and the wrecks' banks are free ends;
 - the ladders' grab rails stand above the roof edges;
 - the stand-in cargo stacks leave a gap between boxes;
 - paint, glow and details have no outline.
@@ -60,22 +60,33 @@ What they still report is meant:
 | | A: **Boneyard** (lives in its wrecks) | B: **Stackyard** (lives in its loot) |
 |---|---|---|
 | Idea | The clans live in the ships they brought down. Hull plating, ribs, hatches and portholes; low, grey, scarred. | The clans live in the containers they stole. Boxes in every faded livery, stacked, cut open and lived in; bright and crowded. |
-| Hall | A 40 m bulk freighter lying in the yard, its flank torn open from the ground to 10 m. Ribs bared across the gap, torn plate hanging over it. Inside, a deck, three container rooms with a railed gallery and a stair, and the clan's lit jaw hung from the shell. A wheelhouse with a lit window band, a mast and a dish on its back; three engine bells at the stern. A plate awning on posts out over the yard, with lights under its edge. | A U of boxes round a yard: four three high across the back, two two high down each side. A railed grating catwalk round the U at the first floor, with two stairs down. A door or a lit window cut in every box's yard face. The chief's plate hut on the roof, under the clan's lit jaw on a girder frame, with a beacon mast. |
+| Hall | A 40 m bulk freighter lying in the yard, banked with regolith (a drift round its bow), its flank torn open from the ground to 10 m. Ribs bared across the gap, torn plate hanging over it. Inside, a deck, three container rooms with a railed gallery and a stair, and the clan's lit jaw hung from the shell. A wheelhouse with a lit window band, a mast and a dish on its back; three engine bells at the stern. A plate awning on posts out over the yard, with lights under its edge. | A U of boxes round a yard: four three high across the back, two two high down each side. A railed grating catwalk round the U at the first floor, with two stairs down. A door or a lit window cut in every box's yard face. The chief's plate hut on the roof, under the clan's lit jaw on a girder frame, with a beacon mast. |
 | Shacks | Plate shacks in four sizes. Hull plating on girder corners, a mono-pitch steel roof falling to the back, patches of other plate. A ship's oval hatch for a door, a lit porthole, a scrubber stack, a whip antenna with a lamp. An awning on two posts over most doors; the jaw painted on a side; barrels. | Container shacks. A door and a lit window cut in the front, a steel awning on posts, rust and patch paint, the jaw on an end, a whip antenna. Three kinds: a plain box, a box with a second laid across its roof (overhanging, with a ladder), a box with a plate hut on its roof behind a rail. |
 | Lookout | A freighter's wheelhouse (raked lit windows) on a 15 m girder trestle, X-braced. A railed deck round it, a ladder up one face, the searchlight on the roof, a beacon mast, the jaw lit on the roof's edge. | Three boxes stood on end, each turned a quarter from the one below (18 m). A railed grating deck on top with the searchlight and a beacon mast, a caged ladder, guy wires to three anchors. |
-| The Hold's ring | Five wrecks laid round the 78 m ring, three with their wheelhouses. Plate stockade between three pairs of them (sheets of mixed colour on girder posts, ragged tops, spikes); two gaps left as gates, lamps at each side. | A wall of boxes two high on 27 straight runs. Three gatehouses, each a 40 ft box carried across an 8 m opening on two stacked pairs, with lit windows, the jaw lit over the opening, lamps, and plate panels either side. |
+| The Hold's ring | Five wrecks laid round the 78 m ring, three with their wheelhouses, banked with regolith along their flanks. Plate stockade between three pairs of them (sheets of mixed colour on girder posts, ragged tops, spikes); two gaps left as gates, lamps at each side. | A wall of boxes two high on 27 straight runs. Three gatehouses, each a 40 ft box carried across an 8 m opening on two stacked pairs, with lit windows, the jaw lit over the opening, lamps, and plate panels either side. |
 | Camp | Five shelters round the fire: a crashed lander's cabin (lived in, a porch for its hatch, portholes, a broken leg), three plate lean-tos, a plate shack. | Five shelters round the fire: three inflatable tunnel shelters with box airlocks, two container shacks. |
-| Triangles (the stand-in cargo included) | a den 33.2k, the Hold 44.6k, a camp 5.3k | a den 29.9k, the Hold 40.1k, a camp 6.0k |
+| Triangles (the stand-in cargo included) | a den 35.1k, the Hold 57.0k, a camp 5.3k | a den 29.9k, the Hold 40.1k, a camp 6.0k |
 
-## Questions
+## Picked (December 2026)
 
-1. **Which draft?** One for every Rustmoon place, or one for the dens and the other for the Hold? A's wrecks suit the
-   Hold's "ring of wrecked ships"; B's stacks suit a trading den like Scrapjaw Gulch, where stolen cargo ends up.
-2. **The ruin and the clans' ILMB.** Rustmoon Hold after SPACECOM's finale, the abandoned camps and the ILMB the clans
-   take over (`buildRuin`, `dressScrap`) aren't drawn here. The plan is to build them from the picked draft's pieces,
-   burnt and broken, once the draft is picked.
-3. **The searchlight tower's height.** Today's lookout deck is at 18 m. A's is 15 m to the deck and about 18 to the
-   light; B's is 18 m to the deck.
+1. **A mix:** B for the three dens, A for Rustmoon Hold. The camps are still open.
+2. **The ruin and the clans' ILMB** (`buildRuin`, `dressScrap`): built later from the picked pieces, burnt and broken.
+   These are Rustmoon Hold after SPACECOM's finale, the abandoned camps and the ILMB the clans take over.
+3. **The lookouts' heights stay as drawn.** Today's lookout deck is at 18 m. A's deck is at 15 m, with the light at about
+   18 m; B's deck is at 18 m.
+
+**A's revision: berms.** The wrecks lay on the ground like dropped cans. Each now sits in a bank of dug regolith
+(`wreck_berm`), darker than the weathered ground as tracks are:
+- **The ring's wrecks:** about 3.8 m up both flanks, rising and falling along the hull and tapering out before the
+  stockade and gates.
+- **The hall:** about 3.9 m, heaped into a drift round its bow where it ploughed in, and open at its torn flank.
+
+Scrap is half buried in the banks, with bars sticking out as in the junk heaps. With the banks the footprints grew, so to
+keep 2 m between footprints:
+- in the Hold, two shacks moved in from the ring and a heap moved;
+- in the dens, a shack and the stash moved (B's too, as the plan is shared).
+
+The A Hold is now 57.0k triangles (it was 44.6k) and an A den 35.1k.
 
 ## A: Boneyard
 

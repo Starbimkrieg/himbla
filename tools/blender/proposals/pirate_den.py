@@ -49,6 +49,14 @@ def foot(name, rect, kind="bld"):
     FP.append((name, [wpt(x0, z0), wpt(x1, z0), wpt(x1, z1), wpt(x0, z1)], kind))
 
 
+def grow(rect):
+    """a footprint grown to take in the berm the last wreck was banked with (A)"""
+    if not A or BERM[0] is None:
+        return rect
+    b = BERM[0]
+    return (min(rect[0], b[0]), min(rect[1], b[1]), max(rect[2], b[2]), max(rect[3], b[3]))
+
+
 def keep(name, x, z, r):
     """a spot the game builds on (flag, pylon, lamp, fire): kept clear"""
     FP.append((name, [(x - r, z - r), (x + r, z - r), (x + r, z + r), (x - r, z + r)], "keep"))
@@ -153,19 +161,19 @@ def den(hold=False):
     hz = -36 if hold else -42
     with at(0, hz, 0):
         hall_a() if A else hall_b()
-        foot("hall", FOOT["hall"])
+        foot("hall", grow(FOOT["hall"]))
     with at(-6, 4):
         campfire()
         foot("fire", FOOT["fire"], "keep")
     for x, z in ((-3, 6.5), (-9.5, 2.5)):
         burn_barrel(x, z)
-    stash(44, -8, 0.4) if hold else stash(32, -22, 0.4)
+    stash(44, -8, 0.4) if hold else stash(36, -16, 0.4)
     lookout(-30, 30)
     if hold:
-        spots = [(20, 50), (165, 52), (190, 60), (145, 64), (60, 56), (35, 62), (210, 50), (330, 58), (100, 40), (125, 32)]
-        heaps = [((-20, 50), 6, 4), ((30, -53), 5, 3.4)]
+        spots = [(20, 50), (165, 52), (190, 60), (145, 57), (60, 56), (35, 56), (210, 50), (330, 58), (100, 40), (125, 32)]
+        heaps = [((-20, 50), 6, 4), ((62, -4), 5, 3.4)]
     else:
-        spots = [(5, 62), (30, 52), (52, 70), (100, 58), (122, 72), (158, 56), (180, 72), (212, 56), (236, 70), (300, 64),
+        spots = [(5, 62), (30, 52), (52, 70), (100, 58), (122, 72), (158, 56), (180, 72), (212, 56), (236, 70), (310, 70),
                  (326, 52), (350, 74), (75, 82), (190, 88)]
         heaps = [((-74, -34), 6, 4), ((70, -42), 6, 4), ((-22, 88), 5, 3.4)]
     for i, (a, r) in enumerate(spots):
@@ -192,8 +200,8 @@ def hold_wall():
             a = i / 5 * TAU + 0.4
             L = 34 + (i % 2) * 8
             with at(math.cos(a) * R, math.sin(a) * R, -a + PI / 2 + (PI if i % 2 else 0)):
-                wreck(L, 7.0, 0.62, opened=False, bridge=i % 2 == 0, seed=20 + i)
-                foot(f"wreck{i}", (-L / 2 - 2.6, -7.2, L / 2 + 5.4, 7.2))
+                wreck(L, 7.0, 0.62, opened=False, bridge=i % 2 == 0, seed=20 + i, berm=3.8, bow=False)
+                foot(f"wreck{i}", grow((-L / 2 - 2.6, -7.2, L / 2 + 5.4, 7.2)))
         for i in range(5):                                       # between wreck i and i + 1
             a0 = i / 5 * TAU + 0.4 + (21 + (i % 2) * 4 + 3) / R
             a1 = (i + 1) / 5 * TAU + 0.4 - (21 + ((i + 1) % 2) * 4 + 3) / R
@@ -292,7 +300,7 @@ def pieces():
     with at(0, 64):
         if A:
             with at(-14, 0, PI / 2):
-                wreck(34, 7.0, 0.62, opened=False, bridge=True, seed=21)
+                wreck(34, 7.0, 0.62, opened=False, bridge=True, seed=21, berm=3.8, bow=False)
             stockade_a(6, 26, seed=5)
         else:
             boxwall_b(3, seed=3)

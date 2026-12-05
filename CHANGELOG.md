@@ -14,6 +14,12 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
   camp of inflatable shelters). Both keep the spots the game builds on (flags, signal pylons, heat lamps, the camps'
   fire) and check their layouts as they're built. The kit is `tools/blender/pirate_kit.py`, the places
   `tools/blender/proposals/pirate_den.py` and the renders `preview_pirate.py`.
+  - **Picked: a mix.** B for the three dens, A for Rustmoon Hold (the camps are still open). A was revised first: its wrecks
+    were lying on the ground, so each now sits in a bank of dug regolith (`wreck_berm`), about 4 m up its flanks and
+    darker than the ground. The bank rises and falls along the hull, heaps up in a drift round the hall's bow where it
+    ploughed in, and opens at the hall's torn flank; scrap is half buried in it. To keep 2 m between footprints, two of
+    the Hold's shacks moved in from the ring and a heap moved; in the dens, a shack and the stash moved. The A Hold is now
+    57.0k triangles (was 44.6k) and an A den 35.1k.
 - **The military bases, rebuilt in Blender** (docs/military-proposals: one draft per faction). All four bases are now
   `tools/blender/build_military.py` -> `src/assets/military.glb` (100,616 triangles, 1.8 MB compressed), each base whole:
   Daedalus Citadel and the Forward Post in draft A, "Redoubt" (a command bunker under a regolith mound with an armoured

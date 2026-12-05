@@ -25,6 +25,7 @@ exec(open(os.path.join(REPO, "tools", "blender", "military_kit.py"), encoding="u
 PIR_HEX = {
     "rust": 0x8A4B2A, "rustdk": 0x5E3322, "bare": 0x8A8698, "hull": 0x6B6880, "hull2": 0x948EA2, "hullpale": 0xA8A2B4,
     "olive": 0x5A6A4A, "plum": 0x5A3A5A, "khaki": 0x6B5A3A, "fabric": 0x8A7A5A,
+    "spoil": 0x6A6478,      # regolith dug and heaped: darker than the weathered ground (as tracks show)
     # the containers' liveries, stolen and faded
     "ox_red": 0x8A3A3A, "ox_blue": 0x3A5A7A, "ox_grey": 0x6E6A7A, "ox_green": 0x4F5A42, "ox_orange": 0xA0602A,
     "ox_teal": 0x3A6A6A, "ox_cream": 0xB8AE96,
@@ -116,22 +117,28 @@ def heap(R, H, n, seed):
         a = rr() * TAU
         x, z = math.sin(a) * r, math.cos(a) * r
         y = hh(r) - 0.2
-        rot = ((rr() - 0.5) * 1.2, rr() * TAU, (rr() - 0.5) * 1.2)
-        slot = PATCH[int(rr() * len(PATCH))]
-        kind = int(rr() * 6)
-        if kind == 0:
-            put(slot, 0.05, box(x, y + 0.3, z, 1.8 + rr() * 2.5, 1.1 + rr() * 1.2, 1.4 + rr(), rot))
-        elif kind == 1:
-            rad = 1 + rr()
-            put(slot, 0.05, xf(sector([(rad - 0.12, -1.4), (rad, -1.4), (rad, 1.4), (rad - 0.12, 1.4)], 0, PI, 8), (x, y + 0.4, z), rot))
-        elif kind == 2:
-            put("tire", 0.05, xf(torus(0.85, 0.36, 12, 6), (x, y + 0.3, z), rot))
-        elif kind == 3:
-            put("steel", 0.03, xf(cylinder(0.12, 0.12, 3 + rr() * 3, 5)[:2], (x, y + 0.2, z), (rot[0] * 0.6, rot[1], rot[2])))
-        elif kind == 4:
-            put(slot, 0.05, box(x, y + 0.2, z, 2.4, 0.16, 1.6, rot))
-        else:
-            put(slot, 0.05, xf(cylinder(0.45, 0.45, 1.1, 8)[:2], (x, y + 0.4, z), rot))
+        scrap_piece(x, y, z, rr)
+
+
+def scrap_piece(x, y, z, rr, kinds=6):
+    """one piece of wreckage half sunk at (x, y, z), turned at random: a crushed box, a bent hull section, a tyre, a bar, a
+    sheet of plate, a tank (kinds: the first n of them)"""
+    rot = ((rr() - 0.5) * 1.2, rr() * TAU, (rr() - 0.5) * 1.2)
+    slot = PATCH[int(rr() * len(PATCH))]
+    kind = int(rr() * kinds)
+    if kind == 0:
+        put(slot, 0.05, box(x, y + 0.3, z, 1.8 + rr() * 2.5, 1.1 + rr() * 1.2, 1.4 + rr(), rot))
+    elif kind == 1:
+        rad = 1 + rr()
+        put(slot, 0.05, xf(sector([(rad - 0.12, -1.4), (rad, -1.4), (rad, 1.4), (rad - 0.12, 1.4)], 0, PI, 8), (x, y + 0.4, z), rot))
+    elif kind == 2:
+        put("tire", 0.05, xf(torus(0.85, 0.36, 12, 6), (x, y + 0.3, z), rot))
+    elif kind == 3:
+        put("steel", 0.03, xf(cylinder(0.12, 0.12, 3 + rr() * 3, 5)[:2], (x, y + 0.2, z), (rot[0] * 0.6, rot[1], rot[2])))
+    elif kind == 4:
+        put(slot, 0.05, box(x, y + 0.2, z, 2.4, 0.16, 1.6, rot))
+    else:
+        put(slot, 0.05, xf(cylinder(0.45, 0.45, 1.1, 8)[:2], (x, y + 0.4, z), rot))
 
 
 def clutter(seed):
@@ -209,10 +216,112 @@ def hull_patches(r, yc, x0, x1, a0, a1, n, seed, frames=()):
         put(PATCH[int(rr() * len(PATCH))], 0.0, hull_geo(r + 0.006, 0.006, xa, xa + w, aa, aa + 0.15 + rr() * 0.25, 3, yc))
 
 
-def wreck(L, r=7.0, sink=0.72, opened=True, bridge=True, seed=1, slot="hull"):
+BERM = [None]        # the last wreck_berm's bounds in its frame (x0, z0, x1, z1), for the layout check
+PROF = [(0.0, 1.0), (0.3, 0.97), (0.65, 0.78), (1.0, 0.45), (1.35, 0.14), (1.55, 0.0)]   # the bank's face: (out, up) / its height
+
+
+def wreck_berm(L, r, yc, H, seed, gaps=(), bow=False):
+    """Regolith banked against a wreck's flanks, pushed up where it ploughed in (spoil: dug, so darker than the ground). The
+    wreck's keel is along x, bow +x, its axis at yc. The bank stands about H against the shell (rising and falling along it),
+    with a rounded shoulder and a slope of about 32 deg (PROF) out to the toe, sunk 0.2 below the ground; scrap is half buried
+    in it. Each flank runs from the stern to past the bow's shoulder, tapering out at its ends and either side of each gap
+    (x0, x1) on the +z flank (an opening); with bow, it wraps round the bow and heaps higher there."""
+    rr = random.Random(seed).random
+    ph = [rr() * TAU for _ in range(4)]
+    lump = lambda s: 0.82 + 0.12 * math.sin(s / 5.3 + ph[0]) + 0.08 * math.sin(s / 2.1 + ph[1]) + 0.05 * math.sin(s / 1.1 + ph[2])
+
+    def R(x):                                            # the hull's radius at x (the bow a ball 0.75 long in x)
+        return r if x <= L / 2 else math.sqrt(max(r * r - ((x - L / 2) / 0.75) ** 2, 0.0))
+
+    def flank(x, sg):                                    # outline at height h, outward normal
+        return lambda h: (x, sg * math.sqrt(max(R(x) ** 2 - (h - yc) ** 2, 0.0))), (0.0, sg)
+
+    def nose(f):
+        nx, nz = math.cos(f) / 0.75, math.sin(f)
+        n = math.hypot(nx, nz)
+        c = lambda h: math.sqrt(max(r * r - (h - yc) ** 2, 0.0))
+        return lambda h: (L / 2 + 0.75 * c(h) * math.cos(f), c(h) * math.sin(f)), (nx / n, nz / n)
+
+    xa, xb = -L / 2 + 0.6, L / 2 + (0.0 if bow else 0.75 * math.sqrt(max(r * r - yc * yc, 0)) - 0.6)
+    xs = lambda a, b: [a + (b - a) * i / max(1, round(abs(b - a) / 1.8)) for i in range(max(1, round(abs(b - a) / 1.8)) + 1)]
+    edges = [xa] + [v for g in sorted(gaps) for v in g] + [xb]
+    spans = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]           # the +z flank's runs, stern to bow
+    back = [flank(x, -1) for x in xs(xa, xb)]
+    if bow:                                              # one run: the -z flank, round the bow, the +z flank's last span back
+        noses = [nose(f) for f in [-PI / 2 + PI * i / 14 for i in range(1, 14)]]
+        runs = [back + noses + [flank(x, 1) for x in xs(spans[-1][1], spans[-1][0])]]
+        runs += [[flank(x, 1) for x in xs(*sp)] for sp in spans[:-1]]
+    else:
+        runs = [back] + [[flank(x, 1) for x in xs(*sp)] for sp in spans]
+    bx0 = bz0 = 1e9
+    bx1 = bz1 = -1e9
+    for run in runs:
+        s, prev, secs = 0.0, None, []
+        for k, (ol, nrm) in enumerate(run):
+            p = ol(0.0)
+            if prev:
+                s += math.hypot(p[0] - prev[0], p[1] - prev[1])
+            prev = p
+            secs.append((ol, nrm, s, p))
+        tot = s
+        verts, faces, hbs = [], [], []
+        for ol, nrm, s, p in secs:
+            hb = H * lump(s + seed * 7)
+            if bow and p[0] > L / 2 - 4:
+                hb *= 1.0 + 0.35 * min(1.0, (p[0] - L / 2 + 4) / 6)
+            end = min(s, tot - s)
+            hb *= 0.1 + 0.9 * (lambda t: t * t * (3 - 2 * t))(min(1.0, end / 5.0))
+            nx, nz = nrm
+            o = lambda h, d: (ol(h)[0] + nx * d, h, ol(h)[1] + nz * d)
+            j = 0.9 + 0.2 * rr()
+            hbs.append((hb, j))
+            ring = [o(-0.2, -0.45)] + [o(hb * k / 4, -0.14) for k in range(5)]
+            top = ol(hb)
+            out = lambda d, h: (top[0] + nx * d * j, h, top[1] + nz * d * j)
+            ring += [out(u * hb, h * hb) for u, h in PROF[1:]] + [out(PROF[-1][0] * hb + 0.4, -0.2)]
+            verts += ring
+            for v in ring:
+                bx0, bx1, bz0, bz1 = min(bx0, v[0]), max(bx1, v[0]), min(bz0, v[2]), max(bz1, v[2])
+        K = 12
+        n = len(secs)
+        for i in range(n - 1):
+            for k in range(K):
+                a, b = i * K + k, i * K + (k + 1) % K
+                faces.append((a, b, b + K, a + K))
+        for i0, flip in ((0, False), ((n - 1) * K, True)):          # the end caps, fanned from their middle
+            c = len(verts)
+            verts.append(tuple(sum(verts[i0 + k][q] for k in range(K)) / K for q in range(3)))
+            for k in range(K):
+                f = (c, i0 + (k + 1) % K, i0 + k)
+                faces.append(f[::-1] if flip else f)
+        if _berm_outward(verts, faces) < 0:
+            faces = [f[::-1] for f in faces]
+        put("spoil", 0.08, (verts, faces), sharp=1.2)
+        for (ol, nrm, s, p), (hb, j) in list(zip(secs, hbs))[1:-1]:       # scrap in the bank, sunk 0.45 under its face
+            for _ in range(int(rr() * 1.8) if hb > 1.0 else 0):
+                top = ol(hb)
+                u = 0.3 + rr() * 0.9
+                y = hb * next(h0 + (h1 - h0) * (u - u0) / (u1 - u0) for (u0, h0), (u1, h1) in zip(PROF, PROF[1:]) if u <= u1)
+                scrap_piece(top[0] + nrm[0] * u * hb * j, y - 0.45, top[1] + nrm[1] * u * hb * j, rr, 5)
+    BERM[0] = (bx0, bz0, bx1, bz1)
+
+
+def _berm_outward(verts, faces):
+    """the signed volume of a closed mesh: > 0 when its faces wind outward"""
+    v = 0.0
+    for f in faces:
+        a = verts[f[0]]
+        for i in range(1, len(f) - 1):
+            b, c = verts[f[i]], verts[f[i + 1]]
+            v += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]))
+    return v
+
+
+def wreck(L, r=7.0, sink=0.72, opened=True, bridge=True, seed=1, slot="hull", berm=3.9, bow=True):
     """a gutted bulk freighter lying on the ground, its keel along x (bow +x), sunk to sink * r at its axis: the shell, a
     crumpled bow, the stern bulkhead with three engine bells, ribs bared where its +z flank is torn open (opened), a
-    wheelhouse on its back toward the stern (bridge). Returns the axis height."""
+    wheelhouse on its back toward the stern (bridge); regolith banked along its flanks to berm (wreck_berm; with bow, round
+    the bow too). Returns the axis height."""
     yc = r * sink
     xo0, xo1 = -L * 0.3, L * 0.25
     A0, A1 = math.radians(42), math.radians(140)
@@ -260,6 +369,8 @@ def wreck(L, r=7.0, sink=0.72, opened=True, bridge=True, seed=1, slot="hull"):
         put("redlamp", 0.0, ball(xb + 2, yc + r + 7.2, 0, 0.22, 8, 6))
         put("steel", 0.03, strut((xb + 4.5, yc + r + 2.95, 1.6), (xb + 4.5, yc + r + 4.1, 1.6), 0.06, 4))
         put("light", 0.03, xf(sector([(0.05, -0.04), (1.1, -0.04), (1.1, 0.04), (0.05, 0.04)], 0, TAU, 10), (xb + 4.5, yc + r + 4.2, 1.6), (0.5, 0, 0.3)))
+    if berm:
+        wreck_berm(L, r, yc, berm, seed + 31, ((xo0 - 0.3, xo1 + 0.3),) if opened else (), bow)
     return yc
 
 
@@ -299,7 +410,7 @@ def hall_a(liv="rustmoon", L=40.0, r=7.0):
     light_string([(ax0 + 0.4, z1 - 0.15), (ax1 - 0.4, z1 - 0.15)], h=3.3, sag=0.4, n=10, poles=False)
     for x in (-11.0, 9.5):
         post_lamp(x, 13.5)
-    for x, z in ((-14, 8), (-13, 9.3), (12.5, 7.5)):
+    for x, z in ((-10.6, 8.4), (-10.9, 9.7), (8.6, 8.0)):
         barrel(x, z, "ox_orange" if x > 0 else "rust")
     return yc
 
