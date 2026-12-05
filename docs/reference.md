@@ -638,7 +638,9 @@ tools/
     helium_kit.py          the Helium-3 Exchange's kit, on meridian_kit.py's: the bank, the bucket-wheel excavator, the ore
                               conveyor, crusher, refinery, stacks, silos, cold boxes, radiators, substation, derrick, Horton
                               spheres, pipe racks, filling shed, canister racks, the plaza and monument; the office A "Ledger",
-                              B "Holder"
+                              B "Holder"; draft 2's reach stacker and haul truck (helium.glb roots the game drives), the
+                              siding, loading rack, stockpile, haul track, truck shop, fuel depot, dispatch tower, battery
+                              bank, weighbridge
     helium_plan.py         the Helium-3 Exchange's plan (where each piece stands) and its layout check
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)

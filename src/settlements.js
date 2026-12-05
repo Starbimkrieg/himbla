@@ -7,7 +7,8 @@ import { glow, glowShared, gradientMap } from './toon.js';
 import { patchBermMaterial } from './moonSkins.js';
 import { market, tickerText } from './market.js';
 import { casinoNode, casinoSlot, lotNode, lotSlot } from './models.js';
-import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot, meridianModel, meridianSlot, heliumModel, heliumSlot } from './models.js';
+import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot, meridianModel, meridianSlot, heliumModel, heliumSlot, makeLandTrain, makeCargoBox } from './models.js';
+import { linkBar } from './traffic.js';
 import { CARGO_OF, looted } from './outpostLooks.js';
 import { KEPLER_PAD, DOOR_HEX, TUNNEL, HALL_FLAGS, SHOP_SCALE, SHOP_OFF, SHOP_UNITS, TOWN_LAYOUT, keplerLayout } from './keplerLayout.js';
 import { bakeUnitRow } from './ilmbCore.js';
@@ -1209,13 +1210,130 @@ export function buildHeliumHub(world, loc, draft) {
     for (const n of marks('keep')) (loc.keep ||= []).push({ x: n.pos.x, z: n.pos.z, r: n.data.r });
     for (const n of marks('pad')) pads.push(n);
     for (const n of marks('flag')) world.flag(loc, n.pos.x, n.pos.z, [blue, 0x7dff6a, blue], n.data.h || 18);
+    // the lively works: the stackers' slots, the vehicles on their loops, the parked rigs and the truck in the shop
+    const slots = {};
+    for (const n of marks('slot')) {
+      const d = n.data, yaw = d.yaw || 0;
+      cargoStack(k, n.pos.x, n.pos.z, d.n, freight(d.f), yaw, n.pos.y);
+      const box = makeCargoBox({ faction: freight(d.f)[0] }).root;
+      box.visible = !!d.full;
+      k.dyn(box, n.pos.x, n.pos.y + d.n * CARGO_BOX.h, n.pos.z, yaw);
+      slots[d.id] = { box, top: n.pos.y + d.n * CARGO_BOX.h };
+    }
+    for (const n of marks('mover')) k.dyn(heliumMover(n.data, slots), 0, 0, 0);
+    for (const n of marks('train')) {
+      const yaw = n.data.yaw || 0, units = 1 + n.data.cars.split(',').length;
+      k.dyn(parkedTrain(n.data), n.pos.x, n.pos.y, n.pos.z, yaw);
+      // a box round each unit, the tractor's and each trailer's (to their roofs, about 4.7 m)
+      for (let i = 0; i < units; i++) {
+        const back = i ? 4.3 + 1.6 + 4.0 + (i - 1) * 9.9 : 0;
+        k.solid(1.75, 2.35, 4.4, n.pos.x - Math.sin(yaw) * back, n.pos.z - Math.cos(yaw) * back, yaw, n.pos.y);
+      }
+    }
+    for (const n of marks('truck')) {
+      const r = heliumRig('truck'), yaw = n.data.yaw || 0;
+      if (r.load) r.load.visible = false;
+      k.dyn(r.root, n.pos.x, n.pos.y, n.pos.z, yaw);
+      k.solid(2.4, 2.6, 5.0, n.pos.x, n.pos.z, yaw, n.pos.y);
+    }
   });
+  for (const n of marks('solar')) world.solarField(loc, n.pos.x, n.pos.z, n.data.rows, n.data.cols, n.data.yaw || 0);
   // the transit pads south of the works: the Exchange's lines land on these (traffic.js buildFlights, loc.transitPads)
   for (const n of pads) {
     const rec = world.pad(loc, n.pos.x, n.pos.z, n.data.r, n.data.kind === 'ship' ? 0xff9f1c : blue, false);
     rec.kind = n.data.kind;
     (loc.transitPads ||= []).push(rec);
   }
+}
+
+// A vehicle of helium.glb (`stacker` or `truck`) as nested groups: its static parts, and a group per moving pivot (lift,
+// spreader, box, load), returned by role.
+function heliumRig(name) {
+  const M = heliumModel(name), I = new THREE.Matrix4(), out = {};
+  const make = (n) => {
+    const g = new THREE.Group();
+    g.add(part(0xffffff, (q) => q.baked(n, heliumMat, I)));
+    for (const c of n.kids) {
+      if (c.role === 'col') continue;
+      const cg = make(c);
+      cg.position.copy(c.pos);
+      g.add(cg);
+      out[c.role] = cg;
+    }
+    return g;
+  };
+  out.root = make(M.root);
+  return out;
+}
+
+// A parked land-train (`type`, `cars` comma-separated) in Meridian's livery: the tractor at the origin facing +z, its
+// trailers behind on their drawbars (as the Asset Row's)
+function parkedTrain({ type = 'prospector', cars = 'cargo,cargo,cargo' }) {
+  const lt = makeLandTrain({ faction: 'meridian', type, cars: cars.split(',') });
+  const train = new THREE.Group();
+  train.add(lt.root);
+  lt.trailers.forEach((t, i) => { t.root.position.z = -(4.3 + 1.6 + 4.0 + i * 9.9); train.add(t.root); });
+  train.updateMatrixWorld(true);
+  lt.trailers.forEach((t, i) => linkBar(t, i ? lt.trailers[i - 1].root : lt.root, i ? -4.25 : -4.55));
+  return train;
+}
+
+// A helium.glb vehicle driven round its mark's closed loop (helium_plan.py mover): `pts` "x,z,F|R,wait,act;..." (F drives
+// forward into the point, R backs into it), `speed` m/s, `phase` (0..1 of the round). At a stop the stacker lowers its
+// boom to the slot and back, taking the box there or setting its own down halfway (act slot:<id>); the truck fills (load)
+// or tips its bed and empties (dump).
+const STACK_HEEL = 3.4, STACK_BOOM = 8.6, STACK_CARRY = -0.28, STACK_HANG = 4.2;
+function heliumMover({ model, pts, speed = 3, phase = 0 }, slots) {
+  const rig = heliumRig(model);
+  const P = pts.split(';').map((s) => { const [x, z, dir, wait, act] = s.split(','); return { x: +x, z: +z, rev: dir === 'R', wait: +wait, act }; });
+  const legs = P.map((p, i) => {
+    const a = P[(i + P.length - 1) % P.length], dx = p.x - a.x, dz = p.z - a.z, len = Math.hypot(dx, dz);
+    return { a, b: p, len, yaw: Math.atan2(dx, dz) + (p.rev ? Math.PI : 0) };
+  });
+  const T = legs.reduce((s, l) => s + l.len / speed + l.b.wait, 0);
+  const box = model === 'stacker' ? makeCargoBox({ faction: 'meridian' }).root : null;
+  if (box) { box.position.y = -CARGO_BOX.h; box.rotation.y = Math.PI / 2; rig.box.add(box); box.visible = false; }
+  if (rig.load) rig.load.visible = false;
+  const st = { carry: false, full: false, done: '' };
+  const tri = (u) => (u < 0.4 ? u / 0.4 : u > 0.6 ? (1 - u) / 0.4 : 1);
+  let yaw = legs[0].yaw;
+  rig.root.userData.tick = (o, dt, t) => {
+    let tau = (t + phase * T) % T, cycle = Math.floor((t + phase * T) / T), i = 0;
+    for (; i < legs.length; i++) {
+      const L = legs[i], drive = L.len / speed;
+      if (tau < drive + L.b.wait) break;
+      tau -= drive + L.b.wait;
+    }
+    const L = legs[Math.min(i, legs.length - 1)], drive = L.len / speed;
+    let pitch = model === 'stacker' ? STACK_CARRY : 0;
+    if (tau < drive) {
+      const f = tau / drive;
+      o.position.set(L.a.x + (L.b.x - L.a.x) * f, 0, L.a.z + (L.b.z - L.a.z) * f);
+    } else {
+      o.position.set(L.b.x, 0, L.b.z);
+      const u = Math.min(1, (tau - drive) / Math.max(0.01, L.b.wait)), act = L.b.act || '';
+      if (act.startsWith('slot:') && slots[act.slice(5)]) {
+        const s = slots[act.slice(5)], low = -Math.asin(Math.min(1, Math.max(-1, (s.top + STACK_HANG - STACK_HEEL) / STACK_BOOM)));
+        pitch = STACK_CARRY + (low - STACK_CARRY) * tri(u);
+        if (u >= 0.5 && st.done !== `${cycle}:${i}`) {
+          st.done = `${cycle}:${i}`;
+          if (st.carry) { st.carry = false; s.box.visible = true; } else if (s.box.visible) { s.box.visible = false; st.carry = true; }
+        }
+      } else if (act === 'dump') {
+        pitch = -0.9 * tri(u);
+        if (u >= 0.5) st.full = false;
+      } else if (act === 'load' && u >= 0.5) st.full = true;
+    }
+    let d = L.yaw - yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    yaw += d * Math.min(1, dt * 2.5);
+    o.rotation.y = yaw;
+    if (rig.lift) rig.lift.rotation.x = pitch;
+    if (rig.spreader) rig.spreader.rotation.x = -pitch;
+    if (box) box.visible = st.carry;
+    if (rig.load) rig.load.visible = st.full;
+  };
+  return rig.root;
 }
 
 // Ore riding a conveyor: lumps along a polyline of [x, y, z] (the belt's top), in the place's frame.

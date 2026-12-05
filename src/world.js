@@ -1358,7 +1358,7 @@ export class World {
     if (draft) buildHeliumHub(this, loc, draft);
     else buildHelium(this, loc);
     // (the new works' people keep to the plaza, the drive's forecourt and the yard's side of the haul road)
-    const spots = [[-28, 10, 11], [-36, 44, 8], [-44, 66, 8], [8, 60, 6], [20, 30, 8]];
+    const spots = [[-28, 10, 11], [-36, 44, 8], [-44, 66, 8], [-19, 47, 3], [-4, 24, 1.5], [-15, 30, 3]];
     const area = draft ? (out) => {
       const [x, z, r] = spots[Math.floor(this.r() * spots.length)], a = this.r() * Math.PI * 2, d = this.r() * r;
       out.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d);

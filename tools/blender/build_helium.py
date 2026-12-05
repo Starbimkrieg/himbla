@@ -14,6 +14,9 @@
 #                      yard's slab, the plaza and monument, the car park, quote boards
 #   helium_office_a    the office, draft A "Ledger"
 #   helium_office_b    the office, draft B "Holder"
+#   helium_stacker     a reach stacker (the game drives it): `lift` the boom (pitched about x at its heel), under it
+#                      `spreader` (kept level), under that `box` (where the carried container hangs: its top middle)
+#   helium_truck       a haul truck: `lift` the bed (tipped about x at its rear hinge), under it `load` (the ore, shown when full)
 # Pivots (role; extras; `yaw` the turn of the piece's +z where it matters):
 #   col        colliders (wing_kit col(): box, cyl, hcyl)
 #   wheel      the bucket wheel (its meshes under it), turning about its axle, the pivot's x turned by `yaw` (`speed`)
@@ -25,6 +28,11 @@
 #   street     a road to the ring (`x0`, `z0`, `x1`, `z1`): the game's paved road (loc.paved, ring)
 #   keep       ground kept clear of traffic pads, the ring stop and the defence pylons (`r`)
 #   crates     a container stack (`n`, `yaw`, `f`: the liveries bottom first), on the yard (y 0.3)
+#   slot       a stackers' slot: `n` containers stacked (`f` liveries) and on top the one the stackers move (`full` at the start)
+#   mover      a vehicle the game drives round a closed loop (`model` stacker / truck, `speed`, `phase`; `pts` "x,z,F|R,wait,act;...":
+#              F drives forward into the point, R backs into it; act slot:<id> or load / dump)
+#   train      a parked land-train (`type`, `cars`), its tractor here facing the mark's yaw; truck  a parked truck (on jacks)
+#   solar      the game's solar field (`rows`, `cols`)
 #   crane, pad, lamp, mast, flag: where the game builds its own (crane `h` `jib` `speed` `phase`; pad `kind` "ship" / "bus"
 #              and `r`; lamp, mast and flag `h`)
 # Slots: the kits' (src/models.js HELIUM_TOON / HELIUM_GLOW).
@@ -62,6 +70,14 @@ for name, site, office_draft in (("helium_site", True, None), ("helium_office_a"
         FP[:] = [f for f in FP if not f[0].startswith("office")]
     else:
         check("site")
+
+for name, fn in (("helium_stacker", reach_stacker), ("helium_truck", haul_truck)):
+    ROOT = pivot(name, (0, 0, 0), None)
+    PFX = name + "_"
+    fn()
+    made = flush_all(ROOT, PFX)
+    MADE.extend(made)
+    print(f"{name}: {tri_count(made)} tris, {len(made)} meshes")
 
 _clash = [o.name for o in C.objects if o.name[-4:-3] == "." and o.name[-3:].isdigit()]
 assert not _clash, f"object names must be unique, Blender renamed {_clash[:3]}"

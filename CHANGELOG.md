@@ -19,6 +19,13 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
   `helium_plan.py`, whose layout check passes) -> `src/assets/helium.glb`; `settlements.js` buildHeliumHub stands the
   game's tower crane, crates, pads, lamps, masts and flags at its marks. Asset Row: HELIUM-3 A and B (PROPOSAL) under
   Science.
+  - **Draft 2, the works made lively** (for B, shared by both): a freight siding with two parked Prospector rigs in
+    Meridian's colours (the tank train under a loading rack with three filling arms, the container train beside a staging
+    row); two reach stackers (new model) moving containers between the staging row and the yard's end, boom lowering at
+    each slot; two haul trucks (new model) on a loop west of the plaza, filling at the bank and tipping onto a new ore
+    stockpile; a truck shop with a truck on jacks, a fuel depot with a fuelling island, a dispatch tower, a gatehouse and
+    weighbridge on the haul road, a battery bank by the substation (moved east), a solar field. The tower crane moved to
+    the yard's far side. `settlements.js` heliumMover drives the vehicles round the build's `mover` loops.
 - **Quote boards face their board** (`meridian_kit.py` quote_board): the canvas faces were drawn facing +z whatever way the
   board turned; the mark now carries its yaw. A tall board shows more rows and fits its lettering to its width
   (`settlements.js` quoteBoard).

@@ -36,7 +36,7 @@ CRUSHER = (2.0, -72.0, 11.0)
 REFINERY = (32.0, -72.0)
 STACKS = ((20.0, -90.0, 32.0, 1.8), (30.0, -92.0, 26.0, 1.5))
 SILOS = (-19.0, -74.0)
-SUBSTATION = (14.0, -30.0)
+SUBSTATION = (70.0, 3.0)
 RADIATORS = ((-32.0, -90.0), (-12.0, -90.0))
 COLD = (64.0, -60.0)
 DERRICK = (66.0, -30.0)
@@ -46,9 +46,9 @@ RACK_B = ((43.5, 27.0), (52.0, 27.0))
 SHED_AT = (26.0, 74.0)                 # in the haul road's frame, facing it
 RACKS_AT = ((11.5, 66.0), (11.5, 82.0))
 YARD_AT = (-22.0, 72.0)
-CRANE_AT = (-22.0, 50.0)
+CRANE_AT = (-35.0, 64.0)
 HE_PADS = (("ship", 4.0, 92.0, 21.0), ("bus", -34.0, 100.0, 14.2), ("bus", 40.0, 106.0, 14.2))
-HE_MASTS = ((-40.0, -22.0), (14.0, -48.0), (80.0, -4.0), (8.0, 40.0))
+HE_MASTS = ((-40.0, -22.0), (14.0, -48.0))
 HE_STREET_W = 14.0
 FREIGHT_HE = ("meridian", "meridian", "kepler", "spacecom")
 
@@ -170,7 +170,7 @@ def helium(site=True, office_draft=None):
     with at(*SILOS):
         silos()
         foot("silos", rect(-10.4, -3.4, 10.4 + 0.9, 3.4))
-    with at(*SUBSTATION):
+    with at(SUBSTATION[0], SUBSTATION[1], PI / 2):
         substation()
         foot("substation", rect(-10.0, -6.0, 10.0, 6.0))
     for x, z in RADIATORS:
@@ -210,13 +210,16 @@ def helium(site=True, office_draft=None):
             foot("yard", rect(-15.0, -9.0, 15.0, 9.0), "flat")
             for i in range(10):
                 col, row = i % 5, i // 5
-                if i in (3,):
+                if i in (3,) or col == 4:                          # (the end toward the siding: the stackers' drop slots)
                     continue
                 with at(-11.2 + col * 5.6, -4.0 + row * 8.0, PI / 2):
                     f = ",".join(FREIGHT_HE[(i + k) % 4] for k in range(3))
                     gm("crates", 0.3, n=1 + (i * 7 + row) % 3, f=f)
             with at(0, 0):
                 gm("keep", r=14.0)
+            for k, zz in enumerate((-4.0, 4.0)):                        # the stackers' slots at the yard's end
+                with at(12.5, zz):
+                    slot(f"yard{k}", 1, False, "meridian,kepler", 0.3)
         with at(CRANE_AT[0], CRANE_AT[1]):
             gm("crane", h=30.0, jib=26.0, speed=0.1, phase=0.6)
             foot("tower crane", rect(-2.5, -2.5, 2.5, 2.5))
@@ -241,7 +244,7 @@ def helium(site=True, office_draft=None):
             apron(30.0, 16.0, bays=6)
             foot("car park", rect(-15.0, -8.0, 15.0, 8.0), "flat")
             gm("keep", r=12.0)
-        with at(-13.5, 47.0):
+        with at(15.5, 33.5, PI / 2):
             quote_board()
             foot("quote board", rect(-5.0, -0.6, 5.0, 0.6))
         for z in (46.0, 94.0):
@@ -257,6 +260,7 @@ def helium(site=True, office_draft=None):
         with at(x, z):
             gm("mast", h=14.0)
             foot("flood mast", rect(-0.8, -0.8, 0.8, 0.8))
+    lively()
 
 
 def check(label):
@@ -291,15 +295,19 @@ def check(label):
                     {"pipe rack", "cold boxes"}, {"pipe rack", "refinery"}, {"cold boxes", "cold boxes ladder"},
                     {"excavator wheel", "bank"})):
                 continue
-            if {n1, n2} in ({"excavator wheel", "bank"}, {"plaza", "monument"}, {"office", "office canopy"}):
+            if {n1, n2} in ({"excavator wheel", "bank"}, {"plaza", "monument"}, {"office", "office canopy"}, {"bank", "truck lane"}):
                 continue
+            if {n1, n2} & {"siding", "yard"} and any(n.startswith(("train", "slot")) for n in (n1, n2)):
+                continue                                    # (the rigs on the siding, the stackers' slots on it and the yard)
+            if "lane" in (k1, k2) and (k1 == k2 or "flat" in (k1, k2) or "keep" in (k1, k2) and not ({n1, n2} & {"train"})):
+                continue                                    # (lanes cross each other, the siding and the slots they serve)
             m = 1.0 if ("keep" in (k1, k2) or "flat" in (k1, k2)) else 2.0
             if not sep(p1, p2, m):
                 c1 = (sum(p[0] for p in p1) / len(p1), sum(p[1] for p in p1) / len(p1))
                 c2 = (sum(p[0] for p in p2) / len(p2), sum(p[1] for p in p2) / len(p2))
                 bad.append(f"{n1} ({c1[0]:.0f}, {c1[1]:.0f}) and {n2} ({c2[0]:.0f}, {c2[1]:.0f}) closer than {m} m")
     for n, poly, k in FP:
-        if k != "keep" and n not in ("road", "pad") and max(math.hypot(x, z) for x, z in poly) > HE_R + 0.5:
+        if k != "keep" and n not in ("road", "pad", "solar") and max(math.hypot(x, z) for x, z in poly) > HE_R + 0.5:
             bad.append(f"{n} reaches past loc.r {HE_R:.0f} ({max(math.hypot(x, z) for x, z in poly):.1f})")
         if k not in ("keep", "flat"):
             for tx, tz in HE_TURRETS:
@@ -312,3 +320,125 @@ def check(label):
         print("CHECK", b_)
     print(f"CHECKED {label}: {len([f for f in FP if f[2] != 'keep'])} footprints: {len(bad)} problems")
     return len(bad)
+
+
+# =====================================================================================================================
+# THE LIVELY WORKS (draft 2, for B): the siding with two parked rigs, the stackers' loops between the staging row and the
+# yard, the haul trucks' loop between the bank and the stockpile, the workshop, fuel depot, dispatch tower, gatehouse and
+# weighbridge, the battery bank, the solar field
+
+SIDING = (13.0, 39.25, 50.0, 19.5)                     # x, z, L, D: x -12..38, z 29.5..49
+TRAINS = (("tank", -5.0, 33.0, "tank,tank,tank"), ("cargo", -5.0, 41.0, "cargo,cargo,cargo"))
+LOAD_RACK = (0.0, 43.5, 27.0)                          # x0, x1, z: it ends where rack B starts
+STAGING = ((3.0, 47.0), (12.0, 47.0))
+YARD_SLOT = {"yard0": (12.5, -4.0), "yard1": (12.5, 4.0)}   # in the yard's frame
+STACK_REACH = 5.5                                      # the stacker's position behind the box it works
+TRUCK_LOOP = ((-78.0, -26.0, "F", 0, ""), (-65.0, -34.0, "F", 7, "load"), (-50.0, -30.0, "F", 0, ""),
+              (-52.0, -19.0, "F", 7, "dump"), (-50.0, -2.0, "F", 0, ""), (-60.0, -6.0, "F", 0, ""), (-80.0, -14.0, "F", 0, ""))
+PILE = (-63.0, -21.0, 6.5, 3.4)
+WORKSHOP = (14.0, -28.0)
+FUEL = (-4.0, 13.0)
+TOWER = (-19.0, 40.0)
+BATTERY = (81.5, 0.0)
+SOLAR = (-8.0, -104.0, 3, 8)
+GATE_AT = (11.5, 104.0)
+BARRIER_AT = (8.7, 98.0)                               # in the haul road's frame
+SLOTS = {}                                            # slot id -> (site x, z, yaw, top y)
+
+
+def slot(sid, n, full, f, y0=0.12, yaw=None):
+    """a stackers' slot at the frame's origin: n containers the game stacks there, and on top the one the stackers move
+    (`full`: there at the start). Its mark carries where the moved box stands"""
+    x, z = wpt(0, 0)
+    yw = _yaw() if yaw is None else yaw
+    SLOTS[sid] = (x, z, yw, y0 + n * 3.2)
+    if BUILD[0]:
+        mark("slot", y0, id=sid, n=n, full=int(full), f=f, yaw=round(yw, 4))
+    foot("slot " + sid, rect(-1.75, -3.95, 1.75, 3.95), "keep")
+
+
+def mover(model, pts, speed, phase):
+    """a vehicle the game drives round a closed loop of (x, z, F|R, wait, act) points (F: drives forward into it, R: backs
+    into it): its mark, and a lane footprint per leg"""
+    if BUILD[0]:
+        with at(0, 0):
+            mark("mover", 0.0, model=model, speed=speed, phase=phase,
+                 pts=";".join(f"{x:.2f},{z:.2f},{d},{w},{a}" for x, z, d, w, a in pts))
+    P = list(pts) + [pts[0]]
+    for (ax, az, *_), (bx2, bz2, *_) in zip(P, P[1:]):
+        with at(ax, az, math.atan2(bx2 - ax, bz2 - az)):
+            foot(model + " lane", rect(-2.5, 0.0, 2.5, math.hypot(bx2 - ax, bz2 - az)), "lane")
+
+
+def stacker_loop(q, sid):
+    """a stacker's loop: up to the staging slot q (facing north), back out, round to the yard slot sid (facing into the
+    yard), back out, round again"""
+    qx, qz = q
+    tx, tz, _, _ = SLOTS[sid]
+    hx, hz = 0.695, 0.719                                  # into the yard (the haul road's direction)
+    pick = (qx, qz + STACK_REACH)
+    drop = (tx - hx * STACK_REACH, tz - hz * STACK_REACH)
+    return [(pick[0], pick[1], "F", 6, f"slot:stage{STAGING.index(q)}"),
+            (qx, qz + 10.0, "R", 0, ""),
+            (qx + 5.0, qz + 11.5, "F", 0, ""),
+            (drop[0] - hx * 4.0, drop[1] - hz * 4.0, "F", 0, ""),
+            (drop[0], drop[1], "F", 6, f"slot:{sid}"),
+            (drop[0] - hx * 5.0, drop[1] - hz * 5.0, "R", 0, ""),
+            (qx + 3.0, qz + 15.0, "F", 0, ""),
+            (qx, qz + 13.0, "F", 0, "")]
+
+
+def lively():
+    # the siding, its two rigs and the loading rack over the tank train
+    sx, sz, L, D = SIDING
+    with at(sx, sz):
+        siding(L, D, tracks=tuple(z - sz for _, _, z, _ in TRAINS))
+        foot("siding", rect(-L / 2, -D / 2, L / 2, D / 2), "flat")
+    for kind, x, z, cars in TRAINS:
+        with at(x, z, -PI / 2):
+            gm("train", type="prospector", cars=cars)
+            foot("train", rect(-1.8, -34.5, 1.8, 4.8), "keep")
+    x0, x1, zr = LOAD_RACK
+    with at((x0 + x1) / 2, zr):
+        load_rack(x1 - x0, arms=[x - (x0 + x1) / 2 for x in (4.9, 14.8, 24.7)], reach=TRAINS[0][2] - zr)
+        foot("pipe rack", rect(-(x1 - x0) / 2, -1.3, (x1 - x0) / 2, 1.3), "part")
+    # the staging row beside the cargo train, the stackers
+    for i, (x, z) in enumerate(STAGING):
+        with at(x, z, PI / 2):
+            slot(f"stage{i}", 1, True, "meridian,spacecom", 0.12)
+    mover("stacker", stacker_loop(STAGING[1], "yard1"), 3.2, 0.0)
+    mover("stacker", stacker_loop(STAGING[0], "yard0"), 3.2, 0.5)
+    # the haul trucks' loop and the stockpile they tip onto
+    px, pz, R, H = PILE
+    with at(px, pz):
+        ore_pile(R, H)
+        foot("stockpile", circ(R, 16))
+    haul_track([(x, z) for x, z, *_ in TRUCK_LOOP])
+    mover("truck", TRUCK_LOOP, 4.0, 0.0)
+    mover("truck", TRUCK_LOOP, 4.0, 0.5)
+    # the buildings
+    with at(*WORKSHOP):
+        workshop(22.0)
+        foot("workshop", rect(-11.5, -8.5, 13.3, 10.5))
+    with at(*FUEL):
+        fuel_depot()
+        foot("fuel depot", rect(-9.0, -5.0, 9.0, 8.5))
+    with at(*TOWER):
+        dispatch_tower()
+        foot("dispatch tower", rect(-3.6, -3.6, 3.6, 3.6))
+    with at(BATTERY[0], BATTERY[1], PI / 2):
+        battery_bank(3)
+        foot("battery bank", rect(-5.3, -3.2, 5.3, 3.2))
+    x, z, rows, cols = SOLAR
+    with at(x, z):
+        gm("solar", rows=rows, cols=cols)
+        foot("solar", rect(-(cols * 6 + 4) / 2, -(rows * 5 + 2) / 2, (cols * 6 + 4) / 2, (rows * 5 + 2) / 2))
+    with at(0, 0, outward(HAUL)):
+        with at(GATE_AT[0], GATE_AT[1], -PI / 2):
+            gatehouse()
+            foot("gatehouse", rect(-2.2, -2.0, 2.2, 2.0))
+        with at(-3.5, BARRIER_AT[1]):
+            weighbridge()
+        with at(BARRIER_AT[0], BARRIER_AT[1], PI):
+            barrier_up()
+            foot("barrier", rect(-0.4, -0.4, 0.4, 0.4))

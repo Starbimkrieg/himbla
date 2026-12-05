@@ -469,11 +469,11 @@ def derrick():
         f = i / 16
         put("alu", 0.0, bx(-9.2, 1.0 + 6.6 * f - 0.12, 6.0 - 10.0 * f - 0.36, -7.6, 1.0 + 6.6 * f, 6.0 - 10.0 * f + 0.0))
     for x in (-9.2, -7.6):
-        put("steel", 0.0, strut((x, 0.68, 6.4), (x, 7.54, -4.0), 0.06, 4))
+        put("steel", 0.0, strut((x, 0.0, 7.4), (x, 7.54, -4.0), 0.06, 4))
         put("steel", 0.0, strut((x, 0.0, -4.0), (x, 7.4, -4.0), 0.08, 4))
-    rail("alu", [(-9.25, 1.0, 6.4), (-9.25, 7.6, -4.4)], h=1.0, r=0.035, every=2.0)
+    rail("alu", [(-9.25, 0.0, 7.4), (-9.25, 7.6, -4.4)], h=1.0, r=0.035, every=2.0)
     put("alu", 0.02, bx(-9.4, 7.4, -5.4, -6.5, 7.6, -3.6))                                  # its landing onto the floor
-    put("steel", 0.0, bx(-9.3, 1.0, -5.3, -9.1, 7.4, -5.1))
+    put("steel", 0.0, bx(-9.3, 0.0, -5.3, -9.1, 7.4, -5.1))
     kbox(-9.4, 1.0, -5.4, -6.5, 7.6, -3.6)
     kslope(-9.2, -7.6, -4.2, 7.6, 6.4, 1.0, 0.5)
     # the catwalk (v-door ramp) from the pipe rack on +z up to the floor, and the pipe rack
@@ -926,3 +926,320 @@ def office_b():
     put("gold", 0.03, cyl(0, cy + rs + 0.3, 0, 0.6, 0.8, 12))
     with at(0, 0):
         blinker(cy + rs + 1.1, 0.5)
+
+
+# =====================================================================================================================
+# THE LIVELY WORKS (B's draft 2): the vehicles the game drives round its loops, and the buildings round them
+
+@contextmanager
+def sub(role, **ex):
+    """a pivot under the current one (or ROOT) at the current frame's origin, its parts built in its own frame; for a
+    vehicle's moving parts (the stacker's boom and spreader, the truck's bed and its load). In the drafts, in place"""
+    if not BUILD[0]:
+        yield
+        return
+    p = _M[-1] @ Vector((0, 0, 0))
+    _MARKS[0] += 1
+    par = PARENT[0] or ROOT
+    piv = pivot(f"{PFX}{role}{_MARKS[0]}", tuple(p), par, role=role, **ex)
+    prev = PARENT[0]
+    PARENT[0] = piv
+    _M.append(Matrix.Identity(4))
+    try:
+        yield
+    finally:
+        _M.pop()
+        PARENT[0] = prev
+
+
+def wheel(x, y, z, r, w, hub="steel"):
+    """a wheel on an axle along x: the tyre, its tread ribs, the hub"""
+    put("tire", 0.04, cyl(x, y, z, r, w, 16, rot=(0, 0, PI / 2)))
+    put(hub, 0.02, cyl(x + (w / 2 + 0.02) * (1 if x > 0 else -1), y, z, r * 0.55, 0.06, 12, rot=(0, 0, PI / 2)))
+    put("dark", 0.0, cyl(x + (w / 2 + 0.05) * (1 if x > 0 else -1), y, z, r * 0.18, 0.06, 8, rot=(0, 0, PI / 2)))
+
+
+def beacon(x, y, z):
+    """an amber beacon on a short stalk"""
+    put("dark", 0.0, cyl(x, y + 0.1, z, 0.12, 0.2, 8))
+    put("amber", 0.0, cyl(x, y + 0.35, z, 0.16, 0.3, 10))
+
+
+def reach_stacker():
+    """a reach stacker, its front toward +z: a cream chassis on two big drive wheels and two steering wheels, the yellow
+    counterweight at the back, the glazed cab in the middle, an amber beacon; the boom (a `lift` pivot at its heel, pitched by
+    the game) reaching forward over the cab, at its tip the spreader across x (a `spreader` pivot the game keeps level),
+    where the game hangs a container (a `box` pivot: the container's top middle, its long side along x)"""
+    put("cream", 0.06, bx(-1.6, 0.9, -4.0, 1.6, 1.9, 3.4))
+    put("cyan", 0.0, bx(-1.61, 1.4, -4.01, 1.61, 1.6, 3.41))
+    for sx in (-1, 1):
+        wheel(sx * 1.85, 1.0, 2.3, 1.0, 0.75)
+        wheel(sx * 1.8, 0.85, -2.9, 0.85, 0.6)
+        put("dark", 0.03, bx(sx * 1.6 - (0.0 if sx > 0 else 0.6), 1.9, 1.3, sx * 1.6 + (0.6 if sx > 0 else 0.0), 2.1, 3.3))
+    put("hazard", 0.06, bx(-1.6, 1.2, -4.7, 1.6, 3.0, -3.4))
+    for i in range(4):
+        put("dark", 0.0, bx(-1.61, 1.4 + i * 0.4, -4.71, 1.61, 1.55 + i * 0.4, -4.7))
+    put("cream", 0.05, bx(-1.0, 1.9, -3.3, 1.0, 2.9, -1.6))                       # the engine hood
+    put("cream", 0.05, bx(-0.9, 1.9, -1.5, 0.9, 4.0, 0.6))                        # the cab
+    put("pane", 0.0, bx(-0.8, 2.7, 0.6, 0.8, 3.8, 0.61))
+    for sx in (-1, 1):
+        put("pane", 0.0, bx(sx * 0.9 - (0.01 if sx < 0 else 0), 2.7, -1.3, sx * 0.9 + (0.01 if sx > 0 else 0), 3.8, 0.4))
+    put("cyan", 0.02, bx(-1.0, 4.0, -1.6, 1.0, 4.15, 0.7))
+    beacon(0.6, 4.15, -1.2)
+    for sx in (-1, 1):
+        put("lamp", 0.0, bx(sx * 1.2 - 0.2, 1.6, 3.4, sx * 1.2 + 0.2, 1.8, 3.42))
+    for sx in (-1, 1):                                                             # the boom's heel brackets
+        put("steel", 0.02, bx(sx * 0.65 - 0.12, 1.9, -3.6, sx * 0.65 + 0.12, 3.8, -2.4))
+    put("steel", 0.0, cyl(0, 3.4, -3.0, 0.14, 1.6, 8, rot=(0, 0, PI / 2)))
+    with at(0, -3.0, 0, 3.4):
+        with sub("lift"):
+            put("hazard", 0.04, bx(-0.5, -0.45, -0.4, 0.5, 0.45, 6.6))
+            put("steel", 0.03, bx(-0.38, -0.34, 6.4, 0.38, 0.34, 8.7))
+            put("dark", 0.0, bx(-0.51, 0.15, 0.4, 0.51, 0.3, 6.2))
+            put("steel", 0.02, cyl(0, -0.6, 2.4, 0.18, 2.6, 8, rot=(PI / 2 + 0.55, 0, 0)))   # the lift ram's barrel
+            with at(0, 8.6, 0, 0):
+                with sub("spreader"):
+                    put("steel", 0.03, cyl(0, -0.35, 0, 0.2, 0.7, 8))
+                    put("hazard", 0.04, bx(-3.3, -0.95, -0.4, 3.3, -0.55, 0.4))
+                    put("dark", 0.0, bx(-3.95, -0.9, -1.7, -3.55, -0.6, 1.7))
+                    put("dark", 0.0, bx(3.55, -0.9, -1.7, 3.95, -0.6, 1.7))
+                    for sx in (-1, 1):
+                        put("steel", 0.0, bx(sx * 3.75 - 0.1, -1.0, -1.6, sx * 3.75 + 0.1, -0.85, 1.6))
+                    with at(0, 0, 0, -1.0):
+                        with sub("box"):
+                            pass
+
+
+def haul_truck():
+    """a haul truck, its front toward +z: big tyres, the frame, the radiator and the upper deck with the cab on its left,
+    the ladder up the front, an amber beacon; the bed (a `lift` pivot at its rear hinge, tipped by the game) with its
+    canopy over the cab, the ore heaped in it (a `load` pivot the game shows when loaded)"""
+    for sx in (-1, 1):
+        wheel(sx * 1.95, 1.3, 3.1, 1.3, 0.9)
+        wheel(sx * 1.85, 1.3, -2.6, 1.3, 1.3)
+        put("hazard", 0.03, bx(sx * 1.4 - (0.0 if sx > 0 else 0.95), 2.55, 2.0, sx * 1.4 + (0.95 if sx > 0 else 0.0), 2.75, 4.3))
+    put("dark", 0.05, bx(-0.9, 1.0, -4.6, 0.9, 2.0, 4.6))
+    put("cream", 0.06, bx(-1.4, 1.2, 3.3, 1.4, 2.8, 5.2))                         # the engine and radiator
+    put("dark", 0.0, bx(-1.0, 1.4, 5.2, 1.0, 2.5, 5.21))
+    for i in range(5):
+        put("steel", 0.0, bx(-0.95, 1.5 + i * 0.2, 5.21, 0.95, 1.56 + i * 0.2, 5.25))
+    put("alu", 0.03, bx(-2.4, 2.8, 2.0, 2.4, 3.0, 5.2))                           # the deck
+    rail("alu", [(-2.35, 3.0, 5.15), (2.35, 3.0, 5.15), (2.35, 3.0, 2.1)], h=0.9, r=0.035, every=1.2)
+    put("cream", 0.05, bx(-2.3, 3.0, 2.3, -0.8, 4.9, 4.4))                        # the cab
+    put("pane", 0.0, bx(-2.2, 3.9, 4.4, -0.9, 4.7, 4.41))
+    put("pane", 0.0, bx(-2.31, 3.9, 2.6, -2.3, 4.7, 4.1))
+    put("cyan", 0.02, bx(-2.35, 4.9, 2.25, -0.75, 5.0, 4.45))
+    beacon(-1.5, 5.0, 2.7)
+    for i in range(7):                                                            # the ladder up the front
+        put("steel", 0.0, bx(1.6, 0.5 + i * 0.36, 5.2, 2.2, 0.55 + i * 0.36, 5.45))
+    for sx in (1.6, 2.2):
+        put("steel", 0.0, bx(sx - 0.04, 0.4, 5.3, sx + 0.04, 3.0, 5.38))
+    for sx in (-1, 1):
+        put("lamp", 0.0, bx(sx * 1.05 - 0.2, 2.6, 5.2, sx * 1.05 + 0.2, 2.75, 5.22))
+    with at(0, -4.4, 0, 2.2):
+        with sub("lift"):
+            put("hazard", 0.05, bx(-2.3, 0.0, 0.0, 2.3, 0.3, 7.0))                # floor
+            for sx in (-1, 1):
+                put("hazard", 0.04, bx(sx * 2.3 - (0.25 if sx > 0 else 0), 0.3, 0.0, sx * 2.3 + (0.25 if sx < 0 else 0), 2.4, 7.0))
+                for k in range(3):
+                    put("dark", 0.0, bx(sx * 2.3 - (0.0 if sx > 0 else 0.05), 0.5, 1.0 + k * 2.4, sx * 2.3 + (0.05 if sx > 0 else 0.0), 2.3, 1.3 + k * 2.4))
+            put("hazard", 0.04, bx(-2.3, 0.3, 6.75, 2.3, 3.0, 7.0))               # the front wall and the canopy
+            put("hazard", 0.04, bx(-2.4, 2.8, 7.0, 2.4, 3.05, 9.6))
+            put("steel", 0.02, cyl(0, -0.15, 0.1, 0.18, 1.6, 8, rot=(0, 0, PI / 2)))
+            with at(0, 3.5, 0, 0.3):
+                with sub("load"):
+                    put("ore", 0.04, xf(lathe([(2.0, 0.0), (1.8, 0.7), (1.1, 1.3), (0.0, 1.5)], 10), (0, 0, 0), (0, 0, 0), (1.05, 1.0, 1.55)))
+                    for i, (x, z) in enumerate(((0.6, 1.2), (-0.9, -0.8), (0.2, -1.9))):
+                        put("rock", 0.02, ball(x, 0.9 + 0.2 * i, z, 0.45, 5, 4))
+
+
+def ore_pile(R=8.0, H=4.0):
+    """the stockpile the trucks tip onto: a low mound, a few rocks, its sloped colliders"""
+    N = 20
+    prof = [(R, 0.0), (R * 0.72, H * 0.5), (R * 0.35, H * 0.9), (0.0, H)]
+    put("ore", 0.1, lathe(prof, N))
+    for i in range(6):
+        a = 0.4 + i * 1.05
+        put("rock", 0.03, ball(math.cos(a) * R * 0.8, 0.5, math.sin(a) * R * 0.8, 0.7, 5, 4, (1, 0.7, 1.2)))
+    c, s = math.cos(PI / N), math.sin(PI / N)
+    for i in range(N):
+        with at(0, 0, TAU * (i + 0.5) / N):
+            for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+                kslope(-r0 * s, r0 * s, r1 * c, y1, r0 * c, y0, 1.0)
+
+
+def haul_track(pts, w=7.0):
+    """the graded haul track round a closed loop of site points [(x, z)]: a darker apron strip, a disc at each corner"""
+    P = pts + pts[:1]
+    for (ax, az), (bx2, bz) in zip(P, P[1:]):
+        L = math.hypot(bx2 - ax, bz - az)
+        with at(ax, az, math.atan2(bx2 - ax, bz - az)):
+            put("apron", 0.0, bx(-w / 2, 0.0, 0.0, w / 2, 0.04, L))
+    for x, z in pts:
+        put("apron", 0.0, cyl(x, 0.02, z, w / 2, 0.04, 16))
+
+
+def siding(L=50.0, D=20.0, tracks=(-4.0, 4.0)):
+    """the freight siding, L along x by D: a concrete apron, a yellow line down each track, the kerb"""
+    put("concrete", 0.03, bx(-L / 2, 0.0, -D / 2, L / 2, 0.12, D / 2))
+    kbox(-L / 2, 0.0, -D / 2, L / 2, 0.12, D / 2)
+    for z in tracks:
+        for s in (-1, 1):
+            put("hazard", 0.0, bx(-L / 2 + 1.0, 0.12, z + s * 2.2 - 0.08, L / 2 - 1.0, 0.13, z + s * 2.2 + 0.08))
+    put("cream", 0.0, bx(-L / 2 + 0.3, 0.12, D / 2 - 0.4, L / 2 - 0.3, 0.13, D / 2 - 0.25))
+
+
+def load_rack(L=40.0, arms=(), y=6.0, reach=6.0):
+    """the tank train's loading rack along x, L long, its pipes on portal frames at y, each arm (x) a swinging boom out over
+    +z to a filling spout over a tank car `reach` out, a hose down, a lamp"""
+    pipe_rack([(-L / 2, 0.0), (L / 2, 0.0)], y=y)
+    for x in arms:
+        put("steel", 0.02, bx(x - 0.25, 0.0, -0.25, x + 0.25, y + 2.6, 0.25))
+        kbox(x - 0.25, 0.0, -0.25, x + 0.25, y + 2.6, 0.25)
+        put("cyan", 0.03, strut((x, y + 2.3, 0.0), (x, y + 1.3, reach), 0.16, 8))
+        put("steel", 0.0, strut((x, y + 2.6, 0.0), (x, y + 1.5, reach - 0.4), 0.04, 4))
+        put("dark", 0.02, cyl(x, y + 0.2, reach, 0.22, 2.2, 8))
+        put("he3", 0.0, cyl(x, y - 0.75, reach, 0.24, 0.12, 8))
+        put("hazard", 0.02, bx(x - 0.4, y + 1.0, reach - 0.4, x + 0.4, y + 1.35, reach + 0.4))
+
+
+def workshop(L=26.0, D=16.0, H=10.0):
+    """the truck workshop, L along x, D deep, its two tall bays open toward +z, lit inside: cream walls, a cyan band, an
+    aluminium roof with a ridge, a gantry beam across the bays, a tyre rack and a parts cage by the side door; inside one
+    bay a truck up on jacks (a `truck` mark)"""
+    put("concrete", 0.05, bx(-L / 2 - 0.5, 0.0, -D / 2 - 0.5, L / 2 + 0.5, 0.2, D / 2 + 2.5))
+    kbox(-L / 2 - 0.5, 0.0, -D / 2 - 0.5, L / 2 + 0.5, 0.2, D / 2 + 2.5)
+    put("cream", 0.1, bx(-L / 2, 0.2, -D / 2, L / 2, H, -D / 2 + 0.4))
+    put("shop", 0.0, bx(-L / 2 + 0.4, 0.2, -D / 2 + 0.4, L / 2 - 0.4, H - 0.5, -D / 2 + 0.41))
+    kbox(-L / 2, 0.2, -D / 2, L / 2, H, -D / 2 + 0.4)
+    for x in (-L / 2, 0.0, L / 2):
+        w0, w1 = (x, x + 0.5) if x == -L / 2 else ((x - 0.5, x) if x == L / 2 else (x - 0.4, x + 0.4))
+        put("cream", 0.08, bx(w0, 0.2, -D / 2, w1, H, D / 2))
+        kbox(w0, 0.2, -D / 2, w1, H, D / 2)
+    put("alu", 0.08, xf(extrude([(-D / 2 - 0.4, 0.0), (D / 2 + 0.4, 0.0), (D / 2 + 0.4, 0.3), (0.0, 1.4), (-D / 2 - 0.4, 0.3)], L + 0.8, "x"), (0, H, 0)))
+    kbox(-L / 2, H, -D / 2, L / 2, H + 1.4, D / 2)
+    put("cyan", 0.0, bx(-L / 2 - 0.01, H - 1.6, -D / 2 - 0.01, L / 2 + 0.01, H - 1.0, -D / 2))
+    for sx in (-1, 1):
+        put("cyan", 0.0, bx(sx * L / 2 - (0.01 if sx < 0 else 0), H - 1.6, -D / 2, sx * L / 2 + (0.01 if sx > 0 else 0), H - 1.0, D / 2))
+    put("hazard", 0.03, bx(-L / 2 + 0.5, H - 1.2, D / 2 - 0.3, L / 2 - 0.5, H - 0.8, D / 2))
+    put("steel", 0.02, bx(-L / 2 + 0.5, H - 2.0, -D / 2 + 0.4, L / 2 - 0.5, H - 1.7, -D / 2 + 0.8))        # the crane beam
+    put("hazard", 0.02, bx(-L / 4 - 0.6, H - 2.6, -D / 2 + 0.3, -L / 4 + 0.6, H - 2.0, -D / 2 + 0.9))
+    sign("TRUCK SHOP", H - 0.75, D / 2 + 0.01, 8.0, 0.65)
+    for k in range(4):                                                          # a tyre rack against the +x wall
+        put("tire", 0.03, cyl(L / 2 + 1.15, 1.2, -D / 2 + 2.0 + k * 1.1, 1.0, 0.9, 14, rot=(PI / 2, 0, 0)))
+    put("steel", 0.02, bx(L / 2 + 0.1, 0.2, -D / 2 + 1.2, L / 2 + 2.3, 0.3, -D / 2 + 5.6))
+    kbox(L / 2 + 0.1, 0.2, -D / 2 + 1.2, L / 2 + 2.2, 2.2, -D / 2 + 5.6)
+    for x0 in (-L / 4 - 2.6, -L / 4 + 1.8):                                     # the jacks the truck stands on
+        for z in (-2.0, 3.0):
+            put("hazard", 0.02, bx(x0, 0.2, z - 0.4, x0 + 0.8, 1.4, z + 0.4))
+    with at(-L / 4, 0.5):
+        if BUILD[0]:
+            mark("truck", 0.6, yaw=round(_yaw(), 4))
+
+
+def fuel_depot(L=18.0):
+    """the fuel depot: three horizontal cryo tanks on saddles in a bund, their manifold, and a fuelling island under a
+    cyan canopy toward +z with two dispensers"""
+    put("concrete", 0.04, bx(-L / 2, 0.0, -5.0, L / 2, 0.15, 9.0))
+    kbox(-L / 2, 0.0, -5.0, L / 2, 0.15, 9.0)
+    put("concrete", 0.03, bx(-L / 2, 0.15, -5.0, L / 2, 0.4, -4.6))
+    for sx in (-1, 1):
+        put("concrete", 0.03, bx(sx * L / 2 - (0.4 if sx > 0 else 0), 0.15, -5.0, sx * L / 2 + (0.4 if sx < 0 else 0), 0.4, 1.0))
+    for k in range(3):
+        x = -L / 2 + 3.0 + k * (L - 6.0) / 2
+        with at(x, -1.8):
+            for z in (-2.2, 2.2):
+                put("concrete", 0.02, bx(-1.0, 0.15, z - 0.3, 1.0, 1.0, z + 0.3))
+            put("cream", 0.08, cyl(0, 2.2, 0, 1.4, 6.4, 18, rot=(PI / 2, 0, 0)))
+            for s in (-1, 1):
+                put("cream", 0.05, xf(ball(0, 0, 0, 1.4, 18, 6, (1, 1, 0.45)), (0, 2.2, s * 3.2)))
+            put("cyan", 0.0, cyl(0, 2.2, 1.6, 1.42, 0.4, 18, rot=(PI / 2, 0, 0)))
+            put("steel", 0.02, cyl(0, 3.75, 0, 0.2, 0.5, 8))
+            kbox(-1.4, 0.15, -3.9, 1.4, 3.6, 3.9)
+    put("steel", 0.02, cyl(0, 0.9, 2.6, 0.15, L - 3.0, 8, rot=(0, 0, PI / 2)))
+    for k in range(3):                                                         # its stands and a riser from each tank
+        x = -L / 2 + 3.0 + k * (L - 6.0) / 2
+        put("steel", 0.0, bx(x - 0.1, 0.15, 2.5, x + 0.1, 0.8, 2.7))
+        put("steel", 0.0, strut((x, 0.9, 2.6), (x, 1.4, 1.6), 0.1, 6))
+    # the island
+    put("concrete", 0.03, bx(-4.0, 0.15, 5.0, 4.0, 0.35, 7.0))
+    for x in (-2.0, 2.0):
+        put("light", 0.03, bx(x - 0.4, 0.35, 5.6, x + 0.4, 2.0, 6.4))
+        put("he3", 0.0, bx(x - 0.3, 1.4, 6.4, x + 0.3, 1.8, 6.41))
+        kbox(x - 0.4, 0.15, 5.6, x + 0.4, 2.0, 6.4)
+    for x in (-4.4, 4.4):
+        put("cream", 0.02, cyl(x, 2.8, 6.0, 0.2, 5.3, 8))
+        kcyl(x, 6.0, 0.2, 0.15, 5.45)
+    put("cyan", 0.05, bx(-5.5, 5.45, 3.5, 5.5, 6.0, 8.5))
+    put("lamp", 0.0, bx(-4.5, 5.43, 4.5, 4.5, 5.45, 7.5))
+    kbox(-5.5, 5.45, 3.5, 5.5, 6.0, 8.5)
+    sign("FUEL", 5.5, 8.51, 3.2, 0.45)
+
+
+def dispatch_tower(h=14.0):
+    """the dispatch tower: a cream stalk with a stair wound round a steel frame, a glazed cab overhanging on all sides with
+    a cyan roof, aerials and a red lamp"""
+    put("concrete", 0.03, bx(-2.5, 0.0, -2.5, 2.5, 0.2, 2.5))
+    put("cream", 0.08, bx(-1.3, 0.2, -1.3, 1.3, h, 1.3))
+    kbox(-1.3, 0.0, -1.3, 1.3, h, 1.3)
+    for x, z in ((-2.3, -2.3), (2.3, -2.3), (2.3, 2.3), (-2.3, 2.3)):
+        put("steel", 0.02, bx(x - 0.1, 0.2, z - 0.1, x + 0.1, h, z + 0.1))
+    n = int(h / 3.5)
+    for k in range(n):
+        y = (k + 1) * h / n
+        put("alu", 0.02, bx(-2.4, y - 0.12, -2.4, 2.4, y, 2.4))
+        for i in range(8):
+            f = i / 8
+            put("alu", 0.0, bx(1.4, y - h / n + h / n * f - 0.1, -2.2 + 4.0 * f, 2.3, y - h / n + h / n * f, -1.9 + 4.0 * f))
+        for xx in (1.4, 2.3):
+            put("steel", 0.0, strut((xx, y - h / n - 0.1, -2.3), (xx, y - 0.05, 2.1), 0.05, 4))
+        rail("alu", [(-2.35, y, -2.35), (2.35, y, -2.35), (2.35, y, 2.35), (-2.35, y, 2.35), (-2.35, y, -2.35)], h=1.0, r=0.03, every=1.6)
+    put("navy", 0.04, bx(-3.2, h, -3.2, 3.2, h + 0.4, 3.2))
+    for i in range(4):
+        with at(0, 0, i * PI / 2):
+            put("pane", 0.0, frustum([(-3.0, 3.0), (3.0, 3.0), (3.0, 3.01), (-3.0, 3.01)], [(-3.3, 3.3), (3.3, 3.3), (3.3, 3.31), (-3.3, 3.31)], h + 0.4, h + 3.0))
+            put("cream", 0.01, bx(-3.3, h + 2.95, 3.0, -2.9, h + 3.05, 3.31))
+    put("cyan", 0.05, bx(-3.6, h + 3.0, -3.6, 3.6, h + 3.5, 3.6))
+    kbox(-3.3, h, -3.3, 3.3, h + 3.5, 3.3)
+    for x, hh in ((-2.6, 3.0), (2.4, 1.8)):
+        put("dark", 0.0, strut((x, h + 3.5, -2.6), (x, h + 3.5 + hh, -2.6), 0.04, 4))
+    with at(0, 0):
+        blinker(h + 3.9, 0.3)
+
+
+def battery_bank(n=4):
+    """a battery bank: n cream battery containers on a pad, each with louvres, a cyan stripe and a lit status bar, a cable
+    tray along their backs on posts"""
+    L = n * 3.2
+    put("concrete", 0.03, bx(-L / 2 - 0.5, 0.0, -3.2, L / 2 + 0.5, 0.2, 3.2))
+    kbox(-L / 2 - 0.5, 0.0, -3.2, L / 2 + 0.5, 0.2, 3.2)
+    for i in range(n):
+        x = -L / 2 + 1.6 + i * 3.2
+        put("cream", 0.05, bx(x - 1.25, 0.2, -2.4, x + 1.25, 2.8, 2.4))
+        put("cyan", 0.0, bx(x - 1.26, 2.2, -2.41, x + 1.26, 2.4, 2.41))
+        for k in range(4):
+            put("dark", 0.0, bx(x - 0.9, 0.6 + k * 0.32, 2.4, x + 0.9, 0.75 + k * 0.32, 2.41))
+        put("he3", 0.0, bx(x - 0.6, 1.95, 2.4, x + 0.6, 2.05, 2.42))
+        kbox(x - 1.25, 0.2, -2.4, x + 1.25, 2.8, 2.4)
+    for x in (-L / 2, L / 2):
+        put("steel", 0.02, bx(x - 0.1, 0.2, -2.9, x + 0.1, 3.2, -2.7))
+    put("steel", 0.02, bx(-L / 2, 3.2, -3.0, L / 2, 3.35, -2.6))
+
+
+def weighbridge(L=12.0, W=5.0):
+    """a weighbridge plate on the road, L along z: a steel deck flush with low ramps at both ends, painted chequers"""
+    put("steel", 0.0, bx(-W / 2, 0.0, -L / 2, W / 2, 0.06, L / 2))
+    for i in range(int(L)):
+        put("hazard" if i % 2 else "dark", 0.0, bx(-W / 2, 0.06, -L / 2 + i, -W / 2 + 0.3, 0.065, -L / 2 + i + 1))
+        put("hazard" if i % 2 else "dark", 0.0, bx(W / 2 - 0.3, 0.06, -L / 2 + i, W / 2, 0.065, -L / 2 + i + 1))
+
+
+def barrier_up(L=7.0):
+    """a gate's barrier with its arm raised (traffic passes), along +x from its post"""
+    put("steel", 0.03, bx(-0.35, 0, -0.35, 0.35, 1.1, 0.35))
+    kbox(-0.35, 0, -0.35, 0.35, 1.1, 0.35)
+    with at(0, 0, 0, 1.0):
+        for i in range(int(L / 0.7)):
+            a = 1.35
+            r0, r1 = 0.35 + i * 0.7, 0.35 + (i + 1) * 0.7
+            put("hazard" if i % 2 == 0 else "cream", 0.0, strut((math.cos(a) * r0, math.sin(a) * r0, 0), (math.cos(a) * r1, math.sin(a) * r1, 0), 0.07, 4))

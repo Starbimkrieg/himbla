@@ -2022,7 +2022,7 @@ export function meridianModel(name) {
 // Roots `helium_site` (the works, the drive, the plaza) and `helium_office_a` / `_b` (the office, draft A "Ledger" or
 // B "Holder"), in the place's frame (src/settlements.js buildHeliumHub). The Meridian slots and a few of its own.
 const HELIUM_TOON = { ...MERIDIAN_TOON, ore: 0x8a8296, rock: 0x6b6378, tire: 0x1d1a29, panel: 0x5b5870 };
-const HELIUM_GLOW = { ...MERIDIAN_GLOW, he3: 0x7dff6a, ticker: 0xffd23f };
+const HELIUM_GLOW = { ...MERIDIAN_GLOW, he3: 0x7dff6a, ticker: 0xffd23f, amber: 0xffb020 };
 export function heliumSlot(slot) {
   if (slot in HELIUM_GLOW) return { color: HELIUM_GLOW[slot], glow: true };
   return { color: HELIUM_TOON[slot] ?? 0xff00ff, glow: false };

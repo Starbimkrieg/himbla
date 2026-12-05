@@ -76,6 +76,45 @@ A round glass tower inside the frame of a gas holder:
 | ![The Holder from the drive](b_office.jpg) | ![From the plaza](b_plaza.jpg) |
 | ![The sphere and the frame's top](b_crown.jpg) | |
 
+## Draft 2: the works made lively (for B)
+
+![The Exchange with the Holder, draft 2](b2_aerial.jpg)
+
+Asked for after B was liked (December 2026): more going on, vehicles at work, the land-trains being loaded, more
+industrial buildings. Everything here is part of the shared site, so it stands round either office; the pictures are B's.
+
+![From above, draft 2 (north at the top)](b2_plan.jpg)
+
+- **The freight siding** (middle south): a concrete apron by the haul road's end with two Prospector rigs parked in
+  Meridian's colours, the game's own land-train model. The tank train stands under a loading rack: a pipe bridge off the
+  rack from the spheres, its three cyan arms swung out over the tank cars with their spouts down. The container train has a
+  staging row of containers beside it.
+- **Two reach stackers** (new model) work between the staging row and the yard's end. Each drives up to a slot, lowers its
+  boom, takes the container there or sets its own down, backs out and drives round to the other slot. The containers
+  really move: a slot it empties stays empty until a stacker brings one back.
+- **Two haul trucks** (new model) run a loop in the empty ground west of the plaza. They fill at the bank's toe, drive
+  round, and tip their beds onto a new ore stockpile, on a graded haul track.
+- **The truck shop** (north of the middle): two tall bays lit inside, a gantry beam, a tyre rack, a third truck up on
+  jacks in one bay.
+- **The fuel depot** (by the plaza): three cryo tanks on saddles in a bund, their manifold, and a fuelling island under a
+  cyan canopy facing the siding.
+- **The dispatch tower** beside the siding: a cream stalk in a steel stair frame, a glazed cab on top, aerials, the red lamp.
+- **The gatehouse and weighbridge** on the haul road: the Meridian motor pool's gatehouse, a chequered weighbridge plate
+  across the inbound lane, the barrier's arm raised.
+- **Power:** the substation moved east of the spheres with a bank of three battery containers beside it, and a solar field
+  (the game's) north of the radiators.
+- **More people** at the dispatch tower's foot, the fuelling island and the siding's west end.
+
+The tower crane moved to the yard's far side to make room for the siding; the two flood masts that stood on the siding's
+and the substation's new ground are gone.
+
+| | |
+|---|---|
+| ![The siding: the rigs, the loading rack, the stackers](b2_siding.jpg) | ![The stackers at the staging row and the yard](b2_stackers.jpg) |
+| ![The haul trucks at the stockpile](b2_trucks.jpg) | ![The truck shop](b2_shop.jpg) |
+| ![The substation and battery bank](b2_east.jpg) | ![The gatehouse and weighbridge on the haul road](b2_gate.jpg) |
+| ![The solar field behind the silos and stacks](b2_solar.jpg) | |
+
 ## How it's built
 
 - `tools/blender/build_helium.py` -> `src/assets/helium.glb`:
@@ -83,19 +122,25 @@ A round glass tower inside the frame of a gas holder:
   - the pieces in `helium_kit.py` (on `meridian_kit.py`'s helpers), the plan in `helium_plan.py`.
 - `src/settlements.js` buildHeliumHub lays it, `src/world.js` buildMine picks it. It turns the bucket wheel about its axle,
   pumps the drill, and runs ore lumps up the conveyor along the build's `belt` path.
+- The stackers and trucks are roots of their own (`helium_stacker`, `helium_truck`: the boom, spreader and bed are pivots).
+  The site's `mover` marks give each a closed loop of points, each point driven into forwards or backwards, with a wait
+  and what happens there; `slot` marks give the stackers' container slots. The parked rigs are the game's land-train at
+  `train` marks, with a box collider per unit.
 - Colliders come from the pieces: the bank by a sloped slab under each facet, the spheres by slices, the floors by the
   kit's floor colliders. The lattices (the derrick, the excavator's booms) stay open, as the cranes' do.
-- Triangles, before the game's outlines: site 48.3k, Ledger 2.3k, Holder 14.4k.
+- Triangles, before the game's outlines: site 54.5k (48.3k before draft 2), Ledger 2.3k, Holder 14.4k, stacker 1.0k, truck 1.3k.
 - Checks:
-  - structure audit: nothing floating, nothing through anything; the loose ends are the car park's painted bay lines and
-    the posts the game's red lamps sit on;
+  - structure audit: nothing floating, nothing through anything; the loose ends are the car park's painted bay lines, the
+    posts the game's red lamps sit on and the dispatch tower's aerials;
   - style audit: the unoutlined parts are paint and trim (bands, rails, ribs, gold lines), as meant;
-  - places audit (`downs-audit.mjs`, PLACE=mine): every ledge rail 20 m or longer rides end to end (22 of 22); about 4% of
-    the solid surface has no collider within 0.35 m (the lattices, mostly; Meridian's was 9.9%); the floors the feet sink
-    into are the game's own pads and turret plinths and a few edge strips.
+  - places audit (`downs-audit.mjs`, PLACE=mine, draft 2 with B): every ledge rail 20 m or longer rides end to end (29 of
+    29); about 6% of the solid surface has no collider within 0.35 m (the lattices, the stackers' moved containers, mostly;
+    Meridian's was 9.9%); the floors the feet sink into are the game's own pads, turret plinths and solar field's gravel bed
+    where it meets the slope, and a few edge strips.
 
 ## To decide
 
-1. **Which office**: A, Ledger, or B, Holder.
-2. **The layout**: as it stands, or moved about.
+1. **Which office**: B, Holder, is liked.
+2. **Draft 2**: as it stands, or changed (more or fewer vehicles, the trains driving in and out on the road instead of
+   parked, the mass driver).
 3. **When it's picked:** it becomes the Exchange for everyone, and today's code-built one goes.
