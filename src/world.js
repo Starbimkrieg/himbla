@@ -11,7 +11,7 @@ import { bendPoint, bendQuat, unbendPoint } from './curve.js';
 import { SUN, frameQuat, arcDist, dirFromAngles, tangent, collectNodes } from './geo.js';
 import { buildCasino } from './casinoWorld.js'; // casino
 import { Traffic } from './traffic.js';
-import { buildHelium, buildHeliumHub, buildMeridianHub, dressMonolith, buildTown, townSpot, dressIlmb, dressMilitary, dressArray, ARRAY_DISHES, buildDen, buildPirateCamp, buildRuin, dressScrap, jobTerminal, part as kitPart, dressCasinoLot, settle, powerBlock, keplerHabitat, ilmbWing } from './settlements.js';
+import { buildHeliumHub, buildMeridianHub, dressMonolith, buildTown, townSpot, dressIlmb, dressMilitary, dressArray, ARRAY_DISHES, buildDen, buildPirateCamp, buildRuin, dressScrap, jobTerminal, part as kitPart, dressCasinoLot, settle, powerBlock, keplerHabitat, ilmbWing } from './settlements.js';
 import { makeProp } from './storyAssets.js';
 import { buildHomeTown } from './hometown.js';
 import { spindleGeometry } from './spindle.js';
@@ -25,12 +25,6 @@ function mesh(geo, mat, outline = 0.15) {
   return m;
 }
 // hang obj (a sign sprite) in the place's frame at (x, y, z)
-// PROPOSAL (docs/helium-proposals): ?helium=a or ?helium=b builds the Helium-3 Exchange as a Meridian works round the office's
-// draft (settlements.js buildHeliumHub), or the place's own `heliumDraft` (the Asset Row's); null builds today's
-const HELIUM_DRAFT = (() => {
-  try { const v = new URLSearchParams(globalThis.location?.search || '').get('helium'); return v === 'a' || v === 'b' ? v : null; } catch { return null; }
-})();
-
 function hang(loc, obj, x, y, z) {
   obj.position.set(x, y, z);
   loc.group.add(obj);
@@ -1352,17 +1346,15 @@ export class World {
     this.addFigures(loc, 8, { kind: 'worker', look: () => ({ suit: 0xffffff, visor: 0x2b8f4a }) });
   }
 
-  // Helium-3 Exchange (settlements.js): excavator, conveyor, derrick, tank farm, ticker hall.
+  // Helium-3 Exchange (settlements.js buildHeliumHub): a Meridian works round its office, the land-trains' pit stop.
   buildMine(loc) {
-    const draft = loc.heliumDraft || HELIUM_DRAFT;
-    if (draft) buildHeliumHub(this, loc, draft);
-    else buildHelium(this, loc);
-    // (the new works' people keep to the plaza, the drive's forecourt and the yard's side of the haul road)
-    const spots = [[-28, 10, 11], [-36, 44, 8], [-44, 66, 8], [-19, 47, 3], [-4, 24, 1.5], [-15, 30, 3]];
-    const area = draft ? (out) => {
+    buildHeliumHub(this, loc);
+    // (its people keep to the plaza, the office's forecourt, the dispatch tower's foot, the fuelling island, the gatehouse)
+    const spots = [[-28, 10, 11], [-52, 32, 5], [-7, 42, 2], [-4, 24, 1.5], [80, 61.5, 2]];
+    const area = (out) => {
       const [x, z, r] = spots[Math.floor(this.r() * spots.length)], a = this.r() * Math.PI * 2, d = this.r() * r;
       out.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d);
-    } : undefined;
+    };
     this.addFigures(loc, 9, { kind: 'worker', look: () => ({ suit: 0xff9f1c, helmet: 0xffd23f }), area });
   }
 

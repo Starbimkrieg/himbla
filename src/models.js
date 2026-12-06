@@ -2018,9 +2018,9 @@ export function meridianModel(name) {
   return { root, cols: root.kids.filter((k) => k.role === 'col'), kids: (role) => root.kids.filter((k) => k.role === role) };
 }
 
-// ---- the Helium-3 Exchange, a proposal (build_helium.py; docs/helium-proposals) ----
-// Roots `helium_site` (the works, the drive, the plaza) and `helium_office_a` / `_b` (the office, draft A "Ledger" or
-// B "Holder"), in the place's frame (src/settlements.js buildHeliumHub). The Meridian slots and a few of its own.
+// ---- the Helium-3 Exchange (build_helium.py; docs/helium-proposals) ----
+// Roots `helium_site` (the works, the drive, the plaza), `helium_office` (the "Holder") and the vehicles the game drives
+// (`helium_stacker`, `helium_truck`), in the place's frame (src/settlements.js buildHeliumHub). The Meridian slots and a few of its own.
 const HELIUM_TOON = { ...MERIDIAN_TOON, ore: 0x8a8296, rock: 0x6b6378, tire: 0x1d1a29, panel: 0x5b5870 };
 const HELIUM_GLOW = { ...MERIDIAN_GLOW, he3: 0x7dff6a, ticker: 0xffd23f, amber: 0xffb020 };
 export function heliumSlot(slot) {

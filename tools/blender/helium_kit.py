@@ -1,14 +1,11 @@
 # The Helium-3 Exchange kit (docs/helium-proposals): the works and the office the Exchange is built from, in Meridian's
 # style (style.md: cream and white, cyan trim, navy boards, gold lines; the machines in hazard yellow, as the Exchange's
-# cranes). The works are today's (settlements.js buildHelium, all code-built) made whole and more of them: the bank being
-# mined, the bucket-wheel excavator, the ore conveyor, the crusher house and the refinery hall, stacks, cold boxes, the
-# radiator field, the derrick, the Horton spheres, pipe racks, the filling shed and canister racks. The office, the place's
-# standout piece, in two drafts:
-#
-#   A, "Ledger": a slab of ten glass floors between cream fins on a glazed two-storey podium, the day's prices on a board
-#      up its end, a glazed boardroom cantilevered off its top over the drive, the name on a frame on its roof.
-#   B, "Holder": a round glass tower inside a guide frame of cyan columns and navy rings (a gas holder's), the live ticker
-#      wrapped round the frame halfway up, and on top a great He-3 sphere in cream and gold.
+# cranes). The works are the code-built Exchange's made whole and more of them: the bank being mined, the bucket-wheel
+# excavator, the ore conveyor, the crusher house and the refinery hall, stacks, cold boxes, the radiator field, the derrick,
+# the Horton spheres, pipe racks, the filling shed and canister racks; the vehicles and buildings that make it lively, the
+# land-trains' pit stop. The office, the place's standout piece, is the "Holder" (holder()): a round glass tower inside a
+# guide frame of cyan columns and navy rings (a gas holder's), the live ticker wrapped round the frame halfway up, and on
+# top a great He-3 sphere in cream and gold. (Its rival draft, "Ledger", is in the git history: docs/helium-proposals.)
 #
 # exec() it after meridian_kit.py (which execs military_kit.py and so kepler_kit.py: the frame at(), put(), the shapes,
 # the collider and mark helpers, sign(), ticker_drum(), blinker(), lattice_mast()). three.js axes, metres; each piece is
@@ -740,116 +737,10 @@ def monument():
 
 
 # =====================================================================================================================
-# THE OFFICE, two drafts (its front toward +z, onto the drive; its long side along x)
+# THE OFFICE, the "Holder" (its front toward +z, onto the drive)
 
-def office_a():
-    """A, "Ledger": a slab 48 by 16 m of ten glass floors between cream fins, its ends cream with a cyan stripe, on a glazed
-    two-storey podium; the day's prices up its +x end (a `quotes` board 12 by 18 m); a glazed boardroom cantilevered off its
-    top over the drive on two struts; a lit crown; on the roof the name on a frame, both faces, the plant house, two lamps"""
-    put("stone2", 0.04, bx(-29.0, 0, -13.0, 29.0, 0.4, 15.0))
-    kbox(-29.0, 0, -13.0, 29.0, 0.4, 15.0)
-    # the podium: glass between fins on three sides, the back solid, its roof slab
-    Pw, Pz0, Pz1, Ph = 27.0, -11.0, 10.0, 9.0
-    put("pane", 0.0, bx(-Pw + 0.3, 0.4, Pz0 + 0.3, Pw - 0.3, Ph, Pz1 - 0.3))
-    put("cream", 0.08, bx(-Pw, 0.4, Pz0, Pw, Ph, Pz0 + 2.0))
-    kbox(-Pw, 0.4, Pz0, Pw, Ph, Pz1)
-    for i in range(19):
-        x = -Pw + 0.15 + i * (2 * Pw - 0.3) / 18
-        put("cream", 0.015, bx(x - 0.18, 0.4, Pz1 - 0.35, x + 0.18, Ph, Pz1 + 0.5))
-    for sx in (-1, 1):
-        for i in range(7):
-            z = Pz0 + 2.0 + i * (Pz1 - Pz0 - 2.0) / 6
-            put("cream", 0.015, bx(sx * Pw - 0.35, 0.4, z - 0.18, sx * Pw + 0.5, Ph, z + 0.18))
-    put("cream", 0.1, bx(-Pw - 0.4, Ph, Pz0 - 0.4, Pw + 0.4, Ph + 1.0, Pz1 + 0.6))
-    put("cyan", 0.0, bx(-Pw - 0.41, Ph + 0.2, Pz1 + 0.6, Pw + 0.41, Ph + 0.75, Pz1 + 0.61))
-    kbox(-Pw - 0.4, Ph, Pz0 - 0.4, Pw + 0.4, Ph + 1.0, Pz1 + 0.6)
-    rail("alu", [(-Pw - 0.2, Ph + 1.0, Pz1 + 0.4), (Pw + 0.2, Ph + 1.0, Pz1 + 0.4)], h=1.1, r=0.04, every=2.0)
-    # the entrance: a cyan canopy on two posts, the doors, the name on its fascia
-    put("cyan", 0.06, bx(-9.0, 6.4, Pz1 + 0.5, 9.0, 7.0, Pz1 + 6.5))
-    put("gold", 0.0, bx(-9.01, 6.4, Pz1 + 6.5, 9.01, 6.5, Pz1 + 6.51))
-    for sx in (-1, 1):
-        put("cream", 0.03, cyl(sx * 8.0, 3.2, Pz1 + 6.0, 0.3, 6.4, 10))
-        kcyl(sx * 8.0, Pz1 + 6.0, 0.3, 0.0, 6.4)
-    kbox(-9.0, 6.4, Pz1 + 0.5, 9.0, 7.0, Pz1 + 6.5)
-    put("gold", 0.03, bx(-4.6, 0.4, Pz1 + 0.5, 4.6, 5.2, Pz1 + 0.7))
-    put("dark", 0.0, bx(-4.2, 0.4, Pz1 + 0.7, 4.2, 4.8, Pz1 + 0.71))
-    for i in range(4):
-        put("pane", 0.0, bx(-4.1 + i * 2.06, 0.5, Pz1 + 0.71, -2.2 + i * 2.06, 4.6, Pz1 + 0.72))
-    sign("HE-3 EXCHANGE", 6.42, Pz1 + 6.52, 14.0, 0.55)
-    # the slab: cream, a ribbon of glass on each floor front and back, fins; the ends with a cyan stripe
-    S0, S1, y0, y1, FL = 24.0, 8.0, Ph + 1.0, 50.0, 4.0
-    put("cream", 0.14, bx(-S0, y0, -S1, S0, y1, S1))
-    kbox(-S0, y0, -S1, S0, y1, S1)
-    for s in (1, -1):
-        y = y0 + 0.9
-        while y + 2.4 < y1:
-            put("pane", 0.0, bx(-S0 + 0.8, y, s * S1 - (0.004 if s < 0 else 0), S0 - 0.8, y + 2.5, s * S1 + (0.004 if s > 0 else 0)))
-            y += FL
-        for i in range(17):
-            x = -S0 + 0.8 + i * (2 * S0 - 1.6) / 16
-            put("cream", 0.015, bx(x - 0.15, y0, s * S1 - (0.6 if s < 0 else 0), x + 0.15, y1, s * S1 + (0.6 if s > 0 else 0)))
-    put("cyan", 0.0, bx(-S0 - 0.005, y0, -1.0, -S0, y1, 1.0))                       # a cyan stripe up each end
-    put("cyan", 0.0, bx(S0, y0, -S1 + 0.6, S0 + 0.005, y1, -S1 + 2.0))
-    # the prices up the +x end
-    with at(S0 + 0.3, 0, PI / 2):
-        put("navy", 0.05, bx(-6.3, 19.6, -0.3, 6.3, 38.4, 0.3))
-        put("cyan", 0.02, bx(-6.4, 38.4, -0.35, 6.4, 38.8, 0.35))
-        put("gold", 0.0, bx(-6.31, 19.3, -0.31, 6.31, 19.6, 0.31))
-        if BUILD[0]:
-            mark("quotes", 20.0, w=12.0, h=18.0, yaw=round(_yaw(), 4))
-        else:
-            for row in range(4):
-                put("ticker", 0.0, bx(-5.4, 21.0 + row * 4.2, 0.3, 5.4, 23.6 + row * 4.2, 0.31))
-        kbox(-6.3, 19.3, -0.3, 6.3, 38.8, 0.3)
-    # the crown: a cornice, a lit band behind cream mullions, a cap
-    put("cyan", 0.06, bx(-S0 - 0.4, y1, -S1 - 0.4, S0 + 0.4, y1 + 0.8, S1 + 0.4))
-    put("cyan_lit", 0.0, bx(-S0 + 0.8, y1 + 0.8, -S1 + 0.8, S0 - 0.8, y1 + 3.6, S1 - 0.8))
-    for s in (1, -1):
-        for i in range(13):
-            x = -S0 + 0.8 + i * (2 * S0 - 1.6) / 12
-            put("cream", 0.01, bx(x - 0.2, y1 + 0.8, s * (S1 - 0.8) - 0.2, x + 0.2, y1 + 3.6, s * (S1 - 0.8) + 0.2))
-    put("cream", 0.06, bx(-S0, y1 + 3.6, -S1, S0, y1 + 4.4, S1))
-    put("gold", 0.0, bx(-S0 - 0.005, y1 + 3.9, -S1 - 0.005, S0 + 0.005, y1 + 4.02, S1 + 0.005))
-    kbox(-S0 - 0.4, y1, -S1 - 0.4, S0 + 0.4, y1 + 4.4, S1 + 0.4)
-    # the boardroom: a glazed box off the front at the top floors, on two struts from the face
-    bx0, bx1, bz0, bz1, by0, by1 = -10.0, 10.0, S1, S1 + 7.0, 41.0, 47.4
-    put("navy", 0.06, bx(bx0, by0, bz0, bx1, by0 + 0.6, bz1))
-    put("pane", 0.0, bx(bx0 + 0.3, by0 + 0.6, bz0, bx1 - 0.3, by1 - 0.5, bz1 - 0.3))
-    put("cream", 0.06, bx(bx0, by1 - 0.5, bz0, bx1, by1, bz1))
-    put("gold", 0.0, bx(bx0 - 0.005, by1 - 0.3, bz1 - 0.005, bx1 + 0.005, by1 - 0.2, bz1 + 0.005))
-    for x in (bx0, bx1):
-        for z in (bz1 - 0.15,):
-            put("cream", 0.02, bx(x - 0.15 if x > 0 else x, by0 + 0.6, z - 0.15, x if x > 0 else x + 0.15, by1 - 0.5, z + 0.15))
-    for i in range(1, 8):
-        x = bx0 + i * (bx1 - bx0) / 8
-        put("cream", 0.0, bx(x - 0.1, by0 + 0.6, bz1 - 0.31, x + 0.1, by1 - 0.5, bz1 - 0.2))
-    kbox(bx0, by0, bz0, bx1, by1, bz1)
-    for sx in (-1, 1):
-        put("cream", 0.03, strut((sx * 8.5, 32.6, S1 + 0.1), (sx * 8.5, by0 + 0.1, bz1 - 0.6), 0.32, 8))
-        put("steel", 0.02, bx(sx * 8.5 - 0.6, 32.0, S1, sx * 8.5 + 0.6, 33.2, S1 + 0.25))
-    # the roof: the plant house, the name on its frame (both faces), two red lamps
-    yr = y1 + 4.4
-    put("light", 0.06, bx(-8.0, yr, -6.0, 8.0, yr + 3.2, -1.0))
-    put("cyan", 0.0, bx(-8.01, yr + 2.6, -6.01, 8.01, yr + 3.0, -0.99))
-    kbox(-8.0, yr, -6.0, 8.0, yr + 3.2, -1.0)
-    for x in (-15.0, -5.0, 5.0, 15.0):
-        put("steel", 0.02, bx(x - 0.2, yr, 2.8, x + 0.2, yr + 6.8, 3.2))
-        kbox(x - 0.2, yr, 2.8, x + 0.2, yr + 6.8, 3.2)
-    put("navy", 0.05, bx(-17.5, yr + 4.0, 2.7, 17.5, yr + 7.6, 3.3))
-    put("cyan", 0.02, bx(-17.6, yr + 7.6, 2.65, 17.6, yr + 7.9, 3.35))
-    kbox(-17.5, yr + 4.0, 2.7, 17.5, yr + 7.9, 3.3)
-    sign("HE-3 EXCHANGE", yr + 4.2, 3.31, 33.0, 3.2)
-    with at(0, 0, PI):
-        sign("HE-3 EXCHANGE", yr + 4.2, -2.69, 33.0, 3.2)
-    for x in (-S0 + 1.0, S0 - 1.0):
-        with at(x, -S1 + 1.0):
-            put("steel", 0.0, cyl(0, yr + 0.6, 0, 0.12, 1.2, 6))
-            blinker(yr + 1.4, 0.4)
-    rail_loop(rect(-S0 + 0.4, -S1 + 0.4, S0 - 0.4, S1 - 0.4), yr)
-
-
-def office_b():
-    """B, "Holder": a round tower of glass floors between cream bands (r 10.5, to 56 m) on a round glazed podium, inside a
+def holder():
+    """the office, "Holder": a round tower of glass floors between cream bands (r 10.5, to 56 m) on a round glazed podium, inside a
     guide frame of twelve cyan columns and navy ring girders (a gas holder's); the live ticker on the frame at 34 m; on top
     a cream cup and the great He-3 sphere in cream and gold with its lit band, the red lamp on its crown; the entrance under
     a cyan canopy on +z with the name"""

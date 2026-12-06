@@ -848,143 +848,6 @@ export function pipe(k, pts, y, r = 0.35, color = 0xd8d4e8) {
   }
 }
 
-// =============================================================================================
-// Helium-3 Exchange, a working strip-mine: bucket-wheel excavator feeding a conveyor to the refinery, a pumping derrick,
-// Horton spheres, a trading hall with a price ticker, a tower crane.
-// =============================================================================================
-export function buildHelium(world, loc) {
-  settle(world, loc, 3301, (k) => {
-    const blue = 0x2ec4ff;
-    // derrick: lattice tower over a rotary deck, drill string pumping and turning
-    k.at(0, 0);
-    k.box(18, 1.2, 18, T(CONC), 0, 0, 0, { outline: 0.08 });
-    k.box(12, 0.6, 12, T(DARK), 0, 6, 0, { outline: 0.06 });
-    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.beam([sx * 5.4, 1.2, sz * 5.4], [sx * 5.4, 6, sz * 5.4], 0.35, T(STEEL), { outline: 0.04 });
-    lattice(k, 0, 0, 40, 5, 1.6, 9, T(YEL), T(0xff9f1c), { r: 0.32 });
-    k.box(4.2, 2.4, 4.2, T(0xff9f1c), 0, 40, 0, { outline: 0.06 });
-    k.blinker(0, 43, 0, 0xff2a4a, 0.5);
-    for (let s = 0; s < 4; s++) {
-      const a = (s / 4) * TAU + TAU / 8;
-      k.box(12, 0.12, 0.12, T(YEL), Math.cos(a) * 6.2 * 0.7, 7.2, Math.sin(a) * 6.2 * 0.7, { ry: -a + Math.PI / 2, outline: 0 });
-    }
-    k.cyl(2.2, 2.6, 1.2, 14, T(LIGHT), 0, 6.6, 0, { outline: 0.05 });
-    k.solid(6, 3.4, 6, 0, 0, 0, 0);
-    const drill = part(YEL, (q) => {
-      q.cyl(0.45, 0.45, 30, 10, T(STEEL), 0, -14, 0, { outline: 0.04 });
-      q.box(2.4, 3.2, 2.4, T(0xff9f1c), 0, 16, 0, { outline: 0.05 });
-      q.cyl(0.9, 0.9, 0.8, 10, T(DARK), 0, 19.4, 0, { outline: 0.03 });
-      for (const s of [-1, 1]) q.box(0.3, 3, 0.3, T(YEL), s * 1.3, 15.8, 0, { outline: 0 });
-    });
-    drill.userData.tick = (o, dt, t) => { o.position.y = 7.8 + 9 * (0.5 + 0.5 * Math.sin(t * 0.5)); o.rotation.y += dt * 2.5; };
-    k.dyn(drill, 0, 7.8, 0);
-    // mud and separator tanks
-    k.at(14, 8);
-    tank(k, 0, 0, 2.6, 6, LIGHT, 0x7dff6a);
-    tank(k, 0, 6.5, 2.2, 5, LIGHT, 0xc77dff);
-    k.at();
-    pipe(k, [[4, 4], [14, 4], [14, 8]], 3.2, 0.4);
-    // He-3 tank farm: four green / purple Horton spheres piped to a manifold
-    for (const [x, z, b] of [[58, -20, 0x7dff6a], [76, -20, 0xc77dff], [58, 2, 0xc77dff], [76, 2, 0x7dff6a]]) hortonSphere(k, x, z, 6, WHITE, b);
-    pipe(k, [[44, -36], [44, -9], [67, -9]], 1.4, 0.45, 0x9be7ff);
-    pipe(k, [[67, -9], [67, -20]], 1.4, 0.45, 0x9be7ff);
-    pipe(k, [[67, -9], [67, 2]], 1.4, 0.45, 0x9be7ff);
-    k.at(67, -9);
-    k.box(3.4, 2.4, 2.4, T(STEEL), 0, 0, 0, { outline: 0.04 });
-    for (const s of [-1, 0, 1]) k.add(new THREE.TorusGeometry(0.5, 0.12, 4, 10), T(0xff3b5c), s * 1.1, 2.7, 0, { rx: Math.PI / 2, outline: 0 });
-    k.solid(1.8, 1.2, 1.3, 0, 0);
-    k.at();
-    // refinery: process hall, two stacks, cold boxes, pipe racks to the farm
-    cabin(k, 30, -42, 26, 14, 10, 0xd8d4e8, 0.3, { roof: ROOF, trim: blue });
-    stack(k, 18, -54, 26, 1.6);
-    stack(k, 23, -57, 20, 1.3);
-    k.at(44, -44, 0.3);
-    for (let i = 0; i < 3; i++) {
-      k.cyl(1.6, 1.6, 9, 14, T(LIGHT), i * 4, 0, 0, { outline: 0.06 });
-      k.add(new THREE.SphereGeometry(1.6, 12, 6, 0, TAU, 0, Math.PI / 2), T(LIGHT), i * 4, 9, 0, { outline: 0.04 });
-      k.ring(1.65, 0.14, G(0x7dff6a), i * 4, 6, 0);
-      k.column(1.7, 9, i * 4, 0);
-    }
-    k.at();
-    // bucket-wheel excavator on the heap, feeding the conveyor
-    k.at(-34, 40, 2.2);
-    k.box(12, 2, 3.4, T(TYRE), 0, 0, -3.2, { outline: 0.06 });
-    k.box(12, 2, 3.4, T(TYRE), 0, 0, 3.2, { outline: 0.06 });
-    for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) k.add(new THREE.CylinderGeometry(0.8, 0.8, 3.5, 10).rotateX(Math.PI / 2), T(DARK), i * 2.4, 1, s * 3.2, { outline: 0 });
-    k.cyl(4, 4.4, 1.4, 16, T(DARK), 0, 2, 0, { outline: 0.06 });
-    k.box(8, 5, 6, T(YEL), -1, 3.4, 0, { outline: 0.1 });
-    k.box(2.6, 2.4, 2.2, T(WHITE), 2.6, 8.4, 1.6, { outline: 0.05 });
-    k.box(2.64, 0.9, 2.24, G(0xcfefff), 2.6, 9.4, 1.6, { outline: 0 });
-    k.box(5, 3.2, 5, T(CONC), -7.5, 4.2, 0, { outline: 0.08 });
-    k.box(0.3, 7, 0.3, T(DARK), 1, 8.4, 0, { outline: 0 });
-    for (const s of [-1, 1]) {
-      k.beam([2, 6.5, s * 1.2], [20, 5.5, s * 1.2], 0.35, T(YEL), { outline: 0.05 });
-      k.beam([1, 15.4, 0], [19, 6.2, s * 1.2], 0.06, T(DARK), { outline: 0 });
-      k.beam([-6, 6.4, s * 1.2], [1, 15.4, 0], 0.06, T(DARK), { outline: 0 });
-    }
-    for (let i = 0; i < 6; i++) k.beam([3 + i * 3, 6.5 - i * 0.18, -1.2], [4.5 + i * 3, 6.4 - i * 0.18, 1.2], 0.1, T(0xff9f1c), { outline: 0 });
-    k.box(18, 0.4, 1.6, T(DARK), 11, 5.2, 0, { outline: 0.03 });
-    k.solid(6.5, 4, 5, -1, 0);
-    k.solid(9, 1, 1.4, 11, 0, 0, 5.3);
-    const wheel = part(YEL, (q) => {
-      q.add(new THREE.TorusGeometry(4.6, 0.35, 6, 24), T(YEL), 0, 0, 0, { outline: 0.05 });
-      q.add(new THREE.TorusGeometry(2.0, 0.25, 6, 16), T(0xff9f1c), 0, 0, 0, { outline: 0.03 });
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * TAU;
-        q.beam([Math.cos(a) * 2, Math.sin(a) * 2, 0], [Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0], 0.16, T(YEL), { outline: 0 });
-        q.add(new THREE.BoxGeometry(1.5, 1.2, 1.6), T(DARK), Math.cos(a) * 5.1, Math.sin(a) * 5.1, 0, { rz: a + 0.6, outline: 0.04 });
-        q.add(new THREE.ConeGeometry(0.18, 0.5, 4), T(LIGHT), Math.cos(a + 0.25) * 5.8, Math.sin(a + 0.25) * 5.8, 0, { rz: a - Math.PI / 2 + 0.3, outline: 0 });
-      }
-      q.cyl(0.6, 0.6, 2.6, 10, T(DARK), 0, -1.3, 0, { rx: Math.PI / 2, outline: 0.03 });
-    });
-    wheel.userData.tick = (o, dt) => { o.rotation.z -= dt * 0.7; };
-    k.dyn(wheel, 21, 5.6, 0);
-    k.at();
-    // the heap
-    k.at(-52, 66);
-    // closed lathe mound, solid from every side
-    k.add(new THREE.LatheGeometry([[15, 0], [13, 2.6], [9.5, 5.6], [5, 8], [1.5, 8.9], [0, 9]].map(([r, y]) => new THREE.Vector2(r, y)), 16), T(0x8a8296), 0, 0, 0, { outline: 0.12 });
-    for (let i = 0; i < 9; i++) { const a = i * 0.7; k.add(new THREE.DodecahedronGeometry(1 + (i % 3) * 0.6, 0), T(0x6b6378), Math.cos(a) * (6 + i), 0.6, Math.sin(a) * (6 + i), { ry: a, outline: 0.04 }); }
-    k.at();
-    // stepped colliders following the mound
-    for (const [r, y1] of [[14, 1.6], [11.5, 4], [8, 6.6], [4, 8.6]]) world.col(loc, { type: 'cyl', x: -52, z: 66, y0: -2, y1, r });
-    // conveyor from the boom to the refinery
-    conveyor(k, [[-30, 28], [-6, 22], [8, 12], [16, -20], [22, -34]], 4.6);
-    // trading hall with roof ticker, flags, plaza sign
-    cabin(k, -28, -58, 26, 14, 9, WHITE, -0.35, { roof: blue, trim: YEL, solar: true });
-    k.at(-28, -58, -0.35);
-    k.box(10, 3.2, 8, T(blue), 0, 9.8, 0, { outline: 0.06 });
-    k.at();
-    ticker(k, -28, 13.4, -58, 6, 2.6, 'HE-3 ▲ 412.70 | REGOLITH ▼ 3.15 | DEUTERIUM ▲ 88.20 | ICE ▲ 19.95 | ANTIMATTER ▼ 9,999.00 | PIRATE RISK ▲ HIGH');
-    k.at(-28, -58);
-    k.cyl(0.25, 0.3, 6, 6, T(DARK), 0, 16.2, 0, { outline: 0.03 });
-    k.blinker(0, 22.5, 0, 0x2ec4ff, 0.4);
-    k.at(-18, -38, -0.35);
-    k.sign('HE-3 EXCHANGE', 0, 0, { w: 14, y: 5, fg: '#2ec4ff' });
-    k.at();
-    k.flag(-44, -44, 12, blue);
-    k.flag(-12, -72, 12, 0x7dff6a);
-    // glowing canister racks by the pad
-    for (const [rx, rz, ry] of [[40, 36, 0.6], [48, 26, 0.6]]) {
-      k.at(rx, rz, ry);
-      k.box(9, 0.4, 2.4, T(DARK), 0, 0, 0, { outline: 0.03 });
-      for (const s of [-1, 1]) k.box(9, 0.2, 0.2, T(YEL), 0, 2.4, s * 1.1, { outline: 0 });
-      for (let i = 0; i < 6; i++) for (const s of [-0.5, 0.5]) {
-        k.cyl(0.42, 0.42, 1.8, 10, T(LIGHT), -3.75 + i * 1.5, 0.4, s, { outline: 0.02 });
-        k.ring(0.44, 0.08, G(0x7dff6a), -3.75 + i * 1.5, 1.3, s);
-      }
-      k.solid(4.6, 1.2, 1.3, 0, 0);
-      k.at();
-    }
-    // tower crane, site office, floodlights
-    towerCrane(k, -50, -18, 30, 26, YEL, { speed: 0.1, phase: 0.6 });
-    cabin(k, -64, -46, 16, 8, 5, 0x8a8aa0, Math.atan2(64, 46), { trim: blue });
-    floodMast(k, 26, 22, 14); floodMast(k, -24, -24, 14); floodMast(k, 50, -60, 14); floodMast(k, -60, 20, 14);
-    // site clutter
-    for (const [x, z, c] of [[8, 34, 0x9a6a3a], [10, 36.5, 0x4f5a42], [6, 37.5, 0x9a6a3a]]) crate(k, x, 0, z, 1.4, c, x * 0.3);
-    world.pad(loc, 70, 50, 12);
-  });
-}
-
 // Sawtooth trade hall (the Exchange's bonded market, east of the plaza): plinth, white walls, faction band,
 // sawtooth roof glazed toward -x (the plaza), three glass doors there under the name, three loading doors at the back.
 // w across x, d along z.
@@ -1150,15 +1013,14 @@ function quoteBoard(k, n, i) {
 }
 
 // =============================================================================================
-// PROPOSAL (docs/helium-proposals): the Helium-3 Exchange rebuilt as a Meridian works, built with ?helium=a ("Ledger") or
-// ?helium=b ("Holder"), the office's two drafts (world.js buildMine). helium.glb (tools/blender/build_helium.py) holds the
-// works, the drive and the plaza, and both offices, with marks where the game builds its own: the tower crane, the crates,
-// the transit pads, lamps, flood masts and flags. The bucket wheel turns, the drill pumps, ore rides the conveyor; the ticker,
+// The Helium-3 Exchange: a Meridian works round its office, the "Holder" (docs/helium-proposals; world.js buildMine).
+// helium.glb (tools/blender/build_helium.py) holds the works, the drive and the plaza, and the office, with marks where the
+// game builds its own: the tower crane, the crates, the transit pads, lamps, flood masts and flags. The bucket wheel turns, the drill pumps, ore rides the conveyor; the ticker,
 // the names and the quote boards are canvas, with the live market.
 // =============================================================================================
 const heliumMat = (slot) => slotMat(heliumSlot(slot));
-export function buildHeliumHub(world, loc, draft) {
-  const site = heliumModel('site'), office = heliumModel(`office_${draft}`);
+export function buildHeliumHub(world, loc) {
+  const site = heliumModel('site'), office = heliumModel('office');
   const blue = 0x2ec4ff, I = new THREE.Matrix4();
   const marks = (role) => [...site.kids(role), ...office.kids(role)];
   const pads = [];

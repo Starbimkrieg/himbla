@@ -25,10 +25,7 @@ const hq = [
 const science = [
   P('shackleton', 'SHACKLETON RADAR ARRAY', 225, 229, { loc: 'shackleton' }),
   P('farside', 'FARSIDE LISTENING POST', 226, 234, { loc: 'farside' }),
-  P('mine', 'HELIUM-3 EXCHANGE', 192, 153, { loc: 'mine' }),
-  // the proposal: the Exchange as a Meridian works round its office (docs/helium-proposals): A "Ledger", B "Holder"
-  P('mine.a', 'HELIUM-3 A (PROPOSAL)', 217, 235, { loc: 'mine', over: { heliumDraft: 'a' } }),
-  P('mine.b', 'HELIUM-3 B (PROPOSAL)', 217, 235, { loc: 'mine', over: { heliumDraft: 'b' } }),
+  P('mine', 'HELIUM-3 EXCHANGE', 217, 235, { loc: 'mine' }),
   P('antimatter', 'ANTIMATTER LAB', 205, 175, { loc: 'antimatter' }, { big: false }),
   P('monolith', 'THE MONOLITH', 74, 78, { loc: 'monolith' }),
 ];

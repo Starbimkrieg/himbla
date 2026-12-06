@@ -5,6 +5,13 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The Helium-3 Exchange is the Meridian works round the "Holder"** (docs/helium-proposals). The proposal below, B with
+  draft 2 and the pit stop, is now the Exchange for everyone: `world.js` buildMine always builds `settlements.js`
+  buildHeliumHub, and the code-built Exchange (`buildHelium`) is gone, as are the `?helium=` switch and draft A,
+  "Ledger" (`helium.glb` holds `helium_site`, `helium_office` and the stacker and truck). Its old pieces (Horton sphere,
+  conveyor, stack, pipe) stay as Asset Row parts. The place's blurb says what's there now, and its workers keep to the
+  plaza, the office's forecourt, the dispatch tower, the fuelling island and the gatehouse. Asset Row: HELIUM-3 EXCHANGE is
+  the works (217 x 235); the two proposal items are gone.
 - **Test browsers leave the mouse alone** (`tools/noPointerLock.mjs`): the tools that start the game in a headless
   browser (the place and outpost audits, the winch ride, the casino and lab shots) stop it asking for pointer lock, which
   is suspected of clamping the desktop's cursor to the screen's middle while they run on Windows.

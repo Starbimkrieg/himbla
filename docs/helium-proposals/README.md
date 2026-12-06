@@ -1,10 +1,15 @@
 # The Helium-3 Exchange: a Meridian works round its office
 
+**Picked (December 2026): B, the "Holder", with draft 2 and the pit stop. It is the Exchange for everyone now**
+(`world.js` buildMine always builds `settlements.js` buildHeliumHub); the code-built Exchange, the `?helium=` switch and
+draft A, "Ledger", are gone (A's pictures below are the record; its kit is in the git history before the switch). The
+Asset Row's HELIUM-3 EXCHANGE is this one.
+
 The brief (December 2026): the Helium-3 Exchange should be more of an industrial area, still in Meridian's style, with a
 large office as the main building, a standout piece that isn't in the middle.
 
-Today's Exchange is code-built (`settlements.js` buildHelium): an excavator on a heap, a conveyor, a derrick, four spheres,
-a trading hall with a ticker and a tower crane, spread thinly round the middle. This proposal rebuilds it in Blender:
+The Exchange was code-built (`settlements.js` buildHelium): an excavator on a heap, a conveyor, a derrick, four spheres,
+a trading hall with a ticker and a tower crane, spread thinly round the middle. This proposal rebuilt it in Blender:
 - today's pieces made whole and in Meridian's colours (cream and white, cyan trim, navy boards, gold lines; the machines in
   hazard yellow, as the Exchange's cranes);
 - more of the works: the crusher house, the refinery hall, stacks, ore silos, cold boxes, a radiator field, a substation,
@@ -14,8 +19,7 @@ a trading hall with a ticker and a tower crane, spread thinly round the middle. 
 **These pictures are the game itself**, not renders. `helium.glb` is built in Blender and the game lays it out, then stands
 its own models at the build's marks: the tower crane, the containers, the transit pads, lamps, flood masts and flags.
 
-To see it: `?helium=a` (Ledger) or `?helium=b` (Holder) on the game's URL. Without it the Exchange is today's. The Asset
-Row has both under Science ("HELIUM-3 A / B (PROPOSAL)").
+It was seen with `?helium=a` (Ledger) or `?helium=b` (Holder) while it was a proposal; now it is simply the Exchange.
 
 ## The layout
 
@@ -170,8 +174,8 @@ are loaded and unloaded. The parked rigs are gone; the trains are the road netwo
     Meridian's was 9.9%); the floors the feet sink into are the game's own pads, turret plinths and solar field's gravel bed
     where it meets the slope, and a few edge strips.
 
-## To decide
+## Decided
 
-1. **Which office**: B, Holder, is liked.
-2. **Draft 2 with the pit stop**: as it stands, or changed (more or fewer trains, the mass driver).
-3. **When it's picked:** it becomes the Exchange for everyone, and today's code-built one goes.
+1. **The office:** B, Holder.
+2. **Draft 2 with the pit stop**, as it stands.
+3. **Shipped** (December 2026): it is the Exchange for everyone; the code-built one is gone.

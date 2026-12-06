@@ -1,7 +1,6 @@
 # The Helium-3 Exchange for Blender (4.2+ / 5.x), exported to src/assets/helium.glb: the works, the drive and the plaza
-# (helium_plan.py helium) and the office in both drafts (helium_kit.py office_a "Ledger", office_b "Holder"; docs/helium-
-# proposals). PROPOSAL: the game builds it only with ?helium=a or ?helium=b (src/world.js buildMine); without it the
-# Exchange is today's code-built one.
+# (helium_plan.py helium) and the office, the "Holder" (helium_kit.py holder; docs/helium-proposals). The game builds the
+# Exchange from it (src/world.js buildMine, src/settlements.js buildHeliumHub).
 #
 # headless:   blender -b --python tools/blender/build_helium.py   (or MOONRUNNER_REPO=<repo> python3 ...; MOONRUNNER_EXPORT=0
 #             builds without writing)
@@ -12,8 +11,7 @@
 #   helium_site        everything but the office: the bank, the excavator, the conveyor, the crusher, the refinery, stacks,
 #                      radiators, cold boxes, the derrick, the spheres, pipe racks, the filling shed, canister racks, the
 #                      yard's slab, the plaza and monument, the car park, quote boards
-#   helium_office_a    the office, draft A "Ledger"
-#   helium_office_b    the office, draft B "Holder"
+#   helium_office      the office, the "Holder"
 #   helium_stacker     a reach stacker (the game drives it): `lift` the boom (pitched about x at its heel), under it
 #                      `spreader` (kept level), under that `box` (where the carried container hangs: its top middle)
 #   helium_truck       a haul truck: `lift` the bed (tipped about x at its rear hinge), under it `load` (the ore, shown when full)
@@ -56,13 +54,12 @@ BUILD[0] = True
 exec(open(os.path.join(REPO, "tools", "blender", "helium_plan.py"), encoding="utf-8").read(), globals())
 MADE = []
 
-for name, site, office_draft in (("helium_site", True, None), ("helium_office_a", False, "a"), ("helium_office_b", False, "b")):
+FP.clear()
+TALL.clear()
+for name, site in (("helium_site", True), ("helium_office", False)):
     ROOT = pivot(name, (0, 0, 0), None)
     PFX = name + "_"
-    if site:
-        FP.clear()
-        TALL.clear()
-    helium(site=site, office_draft=office_draft)
+    helium(site=site, office_=not site)
     made = flush_all(ROOT, PFX)
     MADE.extend(made)
     roles = {}
@@ -70,12 +67,7 @@ for name, site, office_draft in (("helium_site", True, None), ("helium_office_a"
         if o.type == "EMPTY":
             roles[o.get("role", "?")] = roles.get(o.get("role", "?"), 0) + 1
     print(f"{name}: {tri_count(made)} tris, {len(made)} meshes, {roles}")
-    if not site:
-        check(f"site + office {office_draft}")
-        TALL.pop()
-        FP[:] = [f for f in FP if not f[0].startswith("office")]
-    else:
-        check("site")
+check("site + office")
 
 for name, fn in (("helium_stacker", reach_stacker), ("helium_truck", haul_truck)):
     ROOT = pivot(name, (0, 0, 0), None)

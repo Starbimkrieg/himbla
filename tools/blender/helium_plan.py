@@ -7,13 +7,14 @@
 #   north        the crusher house the ore conveyor climbs to, the refinery hall, two stacks, the radiator field
 #   north-east   the cold boxes, the derrick
 #   east         the four Horton spheres, pipe racks from the cold boxes to them and on to the filling shed
+#   middle south the land-trains' pit stop off the haul road: its two bays, the gantry, the stackers' yard
 #   south-east   the haul road in from the ring (46 degrees), the filling shed with its canister racks on one side, the
 #                container yard under the tower crane on the other
 #   south        the transit pads (the freighter's, two shuttles')
-#   south-west   the drive in from the ring (160 degrees) to the plaza with the He-3 monument; along it the office (the
-#                draft's), facing the drive, and the car park across from it
+#   south-west   the drive in from the ring (160 degrees) to the plaza with the He-3 monument; along it the office, the
+#                "Holder", facing the drive, and the car park across from it
 #
-#   helium(site, office)  site: everything but the office; office "a" or "b": the draft's office at its spot
+#   helium(site, office)  site: everything but the office; office: the office at its spot
 #   check(label)          every footprint 2 m from every other (1 m from a flat or kept one), inside loc.r (pads and roads
 #                         excepted), 6 m off the turrets, nothing tall within 8 m of the name sign over the origin
 #
@@ -28,7 +29,7 @@ HE_TURRETS = [(math.cos(0.2 + i * PI) * 95, math.sin(0.2 + i * PI) * 95) for i i
 HE_SPRITE = 50.0
 DRIVE, HAUL = 160.0, 46.0              # the drive (to the plaza and the office) and the haul road (to the shed and yard)
 PLAZA_AT = (30.0, 13.0)                # along the drive: its distance out, its radius
-OFFICE_AT = {"a": (34.0, 70.0), "b": (40.0, 70.0)}   # in the drive's frame (x across toward 70 degrees, z out), facing it
+OFFICE_AT = (40.0, 70.0)                               # in the drive's frame (x across toward 70 degrees, z out), facing it
 BANK = (-60.0, -56.0, 20.0, 11.0)      # x, z, R, H
 EXC_D = 42.5                           # the excavator's distance from the bank's middle (toward 37 degrees)
 EXC_S = 1.35                           # the excavator's scale
@@ -104,10 +105,10 @@ def road(deg, z0, lamps=True, lamp0=None):
                 z += 24.0
 
 
-def office(d):
+def office():
     with at(0, 0, outward(DRIVE)):
-        ox, oz = OFFICE_AT[d]
-        fx = ox - (16.5 if d == "a" else 23.0) + 0.5                  # the forecourt, from the drive to the office's front
+        ox, oz = OFFICE_AT
+        fx = ox - 23.0 + 0.5                                           # the forecourt, from the drive to the office's front
         with at(0, oz):
             put("pave2", 0.02, bx(HE_STREET_W / 2 + 0.2, 0, -28.0, fx, 0.06, 28.0))
             put("cyan", 0.0, bx(HE_STREET_W / 2 + 0.2, 0.06, -28.0, HE_STREET_W / 2 + 0.5, 0.07, 28.0))
@@ -115,20 +116,15 @@ def office(d):
                 if BUILD[0]:
                     mark("keep", 0.0, r=8.0)
         with at(ox, oz, -PI / 2):
-            if d == "a":
-                office_a()
-                foot("office", rect(-29.0, -13.0, 29.0, 16.5))
-                TALL.append(("office", *wpt(0, 0), 25.0, 64.0))
-            else:
-                office_b()
-                foot("office", circ(21.0, 24))
-                foot("office canopy", rect(-8.0, 17.0, 8.0, 23.0), "part")
-                TALL.append(("office", *wpt(0, 0), 21.0, 75.0))
+            holder()
+            foot("office", circ(21.0, 24))
+            foot("office canopy", rect(-8.0, 17.0, 8.0, 23.0), "part")
+            TALL.append(("office", *wpt(0, 0), 21.0, 75.0))
 
 
-def helium(site=True, office_draft=None):
-    if office_draft:
-        office(office_draft)
+def helium(site=True, office_=False):
+    if office_:
+        office()
     if not site:
         return
     # ---- the mine: the bank, the excavator biting its toe, the conveyor up to the crusher ----

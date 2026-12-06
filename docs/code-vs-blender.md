@@ -30,6 +30,7 @@ has. They give a rough sense of how big each conversion is.
 | **Kepler towns** | the hab domes A and B, Earthrise Hall (the Civic Center's), raised modules, longhouses, stalls, benches, greenhouses, the water tank, tunnels, solar rows, cleared ground and route markers (`kepler.glb`, `tools/blender/build_kepler.py` with `kepler_kit.py`; laid out from `src/keplerLayout.js`, docs/kepler-proposals). Also the domes of your own town, the founded homestead, Meridian's lab dome and the ILMB's family domes. The shops are the ILMB quarter's units; the comms mast, lamps and sign stay code |
 | **Military bases** | all four whole (Bastion Vostok-9, Vostok-4 Outpost, Daedalus Citadel, Daedalus Forward Post): command bunker, barracks, motor bay, searchlight tower, fuel and magazine, walls, piers and gun towers, tank traps, pits and barriers, the ring road and paths; Daedalus's in draft A "Redoubt", Vostok's in B "Blockhouse" (`military.glb`, `tools/blender/build_military.py` with `military_kit.py` and `military_plan.py`; docs/military-proposals). The guns, dish, flag, flood masts, containers and the road out are the shared props |
 | **Meridian Exchange** | the Halo (the tower in its ring of prices, the trading floor, the roof's comms), the plaza, kiosks, arcaded shops, bazaar, quote boards, the yard's slab and rails, the motor pool's fence and gatehouse (`meridian.glb`, `tools/blender/build_meridian.py` with `meridian_kit.py` and `meridian_plan.py`; docs/meridian-proposals/hub.md). The cranes, gantry, containers, garage, dome and fountain are the shared kits; the tickers, names and quote boards stay canvas |
+| **Helium-3 Exchange** | the works (the bank, the bucket-wheel excavator, conveyor, crusher, refinery, stacks, silos, cold boxes, radiators, derrick, Horton spheres, pipe racks, filling shed, canister racks), the plaza and monument, the office "Holder", the reach stackers and haul trucks, the truck shop, fuel depot, dispatch tower, gatehouse, battery bank, the pit stop's slab, loading rack and rails (`helium.glb`, `tools/blender/build_helium.py` with `helium_kit.py` and `helium_plan.py`; docs/helium-proposals). The tower crane, gantry, containers, land-trains, pads, lamps, masts and solar field are the shared kits; the ticker, names and quote boards stay canvas |
 | **Pirate places** | the three dens in draft B "Stackyard" (one plan, turned per den), Rustmoon Hold in draft A "Boneyard" (its wrecks banked with regolith) and the camps in B: container hall, shacks, lookouts, the Hold's ring of wrecks and stockade, junk heaps, light strings (`pirate.glb`, `tools/blender/build_pirate.py` with `pirate_kit.py` and `pirate_plan.py`; docs/pirate-proposals). The searchlight's beam, the fires' flicker and the stolen containers are the game's |
 
 ## Code-built: places
@@ -37,7 +38,6 @@ has. They give a rough sense of how big each conversion is.
 | Place | What's code | Where | Build calls |
 |---|---|---|---|
 | **Meridian Exchange** | the trade hall and the warehouses (the rest is Blender) | `settlements.js` tradeHall, warehouse | ~25 |
-| **Helium-3 Exchange** | bucket-wheel excavator, conveyor, pumping derrick, Horton spheres, ticker hall, exhaust stacks, pipes (a Blender rebuild is proposed: docs/helium-proposals, `?helium=a` or `b`) | `settlements.js` buildHelium, hortonSphere, conveyor, stack, pipe | ~70 |
 | **Shackleton Radar Array** | observatory, labs, control centre, cable runs (the four dish stations are Blender) | `settlements.js` dressArray | ~40 |
 | **Pirate ruins** (Rustmoon Hold after SPACECOM's finale, the abandoned camps, the clans' ILMB) | container shanties, scrap huts, gutted wreck hulls, scrap, barricades (to be rebuilt from the pirate kit, burnt and broken) | `settlements.js` shanty, wreckHull, buildRuin, dressScrap | ~30 |
 | **The Monolith** | the slab and the survey dig: berm, floodlight tripods, scaffold, tents, generator, theodolite | `world.js` buildMonolith; `settlements.js` dressMonolith | ~35 |
@@ -86,8 +86,9 @@ These are procedural or effects, and Blender would only make them worse or slowe
    regolith) for Rustmoon Hold (docs/pirate-proposals). Left: the ruined Hold, the abandoned camps and the clans' ILMB,
    to be built from the same kit, burnt and broken.
 6. ~~**Meridian Exchange**~~: done (December 2026): the hub round the Halo (docs/meridian-proposals/hub.md). Left: the trade
-   hall and warehouses. Next the **Helium-3 Exchange** (excavator, derrick, spheres): proposed (December 2026,
-   docs/helium-proposals).
+   hall and warehouses. ~~**Helium-3 Exchange**~~: done (December 2026): a Meridian works round the "Holder", with the
+   land-trains' pit stop (docs/helium-proposals). Its old code pieces (hortonSphere, conveyor, stack, pipe) stay as Asset
+   Row parts.
 7. **The bosses and Kade's truck**: vehicles, where Blender shows most against code.
 8. **Townsfolk**: a skinned Blender body like the courier's, with the outfit looks as slots.
 9. Story and event props, the Monolith dig, the Shackleton buildings, the casino's die and wheel, the Spindle's mothership,
