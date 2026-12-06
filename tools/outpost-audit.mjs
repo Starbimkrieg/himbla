@@ -18,6 +18,7 @@
 //              walks through a wall.
 // Exit 1 when anything is found. Read every finding: fix it, or say why it stays.
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs').catch(() => import('playwright'));
+const { noPointerLock } = await import('./noPointerLock.mjs');
 const PICK = { kiosk: 'b', tower: 'b', depot: 'b', farm: 'b', mast: 'a', junk: 'a', shack: 'c' };
 const OWNER = { kiosk: '2ec4ff', tower: 'ffd23f', depot: 'ffd23f', farm: 'ff9f1c', mast: 'ff9f1c', junk: '7dff3a', shack: '7dff3a' };
 const args = process.argv.slice(2);
@@ -26,6 +27,7 @@ const URL = process.env.GAME_URL || 'http://127.0.0.1:5199';
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage({ viewport: { width: 320, height: 200 } });
+await noPointerLock(pg);
 pg.setDefaultTimeout(300000);
 await pg.addInitScript(() => { window.__kitTags = true; });
 let bad = 0;

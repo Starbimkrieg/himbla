@@ -242,6 +242,7 @@ try { const res = await fetch(URL); if (!res.ok) throw new Error('HTTP ' + res.s
   process.exit(2);
 }
 const { chromium } = await import(PW);
+const { noPointerLock } = await import('./noPointerLock.mjs');
 let b = null, pg = null, errs = [];
 const closeBrowser = async () => { const bb = b; b = pg = null; if (bb) { try { await bb.close(); } catch (e) { /* already gone */ } } };
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { await closeBrowser(); process.exit(130); });
@@ -561,6 +562,7 @@ const launch = async () => {
   errs = [];
   b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   pg = await b.newPage({ viewport: { width: OPT.viewport[0], height: OPT.viewport[1] } });
+  await noPointerLock(pg);
   pg.on('pageerror', (e) => errs.push(e.message));
   // hold the frame loop from the Enter that starts play (real frames would compile every shader in software, taking minutes; startPlay's
   // warm-up is skipped below for the same reason); before that Enter the game needs frames to finish loading

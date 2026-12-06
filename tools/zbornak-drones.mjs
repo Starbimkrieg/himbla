@@ -5,11 +5,13 @@
 //   node tools/zbornak-drones.mjs              (a few minutes: each settlement is streamed in, then shot)
 import { fileURLToPath } from 'node:url';
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const { noPointerLock } = await import('./noPointerLock.mjs');
 const OUT = fileURLToPath(new URL('../docs/zbornak-proposals/screens/', import.meta.url));
 // [location id, camera, look-at] in the location's frame (m)
 const SPOTS = [['meridian', [70, 75, 150], [0, 0, -20]], ['ilmb', [90, 80, 140], [0, 0, 0]], ['vostok', [-80, 70, 120], [0, 5, 0]], ['kepler', [80, 60, 110], [0, 0, 0]]];
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage({ viewport: { width: 960, height: 590 } });
+await noPointerLock(pg);
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(process.env.GAME_URL || 'http://127.0.0.1:5199/', { waitUntil: 'load' });
 await pg.waitForFunction('window.game && window.game.state === "title"', null, { timeout: 180000 });

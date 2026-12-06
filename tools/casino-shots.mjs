@@ -5,6 +5,7 @@
 // player, and waits; with swiftshader a frame takes a second or two, so each view takes a few seconds.
 import { mkdirSync } from 'node:fs';
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const { noPointerLock } = await import('./noPointerLock.mjs');
 const OUT = process.argv[2] || 'casino-shots';
 const ONLY = process.argv.slice(3);
 mkdirSync(OUT, { recursive: true });
@@ -27,6 +28,7 @@ const VIEWS = [
 if (import.meta.url === `file://${process.argv[1]}`) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const pg = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  await noPointerLock(pg);
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   await pg.goto(process.env.GAME_URL || 'http://127.0.0.1:5199/', { waitUntil: 'load' });
   await pg.waitForFunction('window.game && window.game.world', null, { timeout: 180000 });

@@ -5,6 +5,9 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **Test browsers leave the mouse alone** (`tools/noPointerLock.mjs`): the tools that start the game in a headless
+  browser (the place and outpost audits, the winch ride, the casino and lab shots) stop it asking for pointer lock, which
+  is suspected of clamping the desktop's cursor to the screen's middle while they run on Windows.
 - **The Helium-3 Exchange, a proposal in the game** (docs/helium-proposals; `?helium=a` or `?helium=b`, today's Exchange
   without it). The strip-mine rebuilt in Blender as a Meridian works, more industrial and in Meridian's colours, round an
   office that stands off to the side of the drive in. In the north-west a bucket-wheel excavator (its wheel turning) bites

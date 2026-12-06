@@ -12,6 +12,9 @@ description: Run Moon-Runner and look at it, in a browser pane or headless Chrom
 - Headless: Chromium and Playwright are preinstalled in cloud sessions (`require('playwright')`, `chromium.launch()`; WebGL
   through swiftshader needs `args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox']`, a few seconds a
   frame). Add `page.on('pageerror', ...)` and wait for `window.game.state === 'title'` before driving it.
+- Before the page loads, stop it capturing the mouse: `await noPointerLock(page)` (`tools/noPointerLock.mjs`; or the same
+  `addInitScript` inline). Starting play asks for pointer lock, and a headless Chromium on the user's Windows machine is
+  suspected of clamping their real cursor to the screen's middle while it runs.
 - `window.game` exists only in dev builds (not `--mode release`).
 
 ## Skip the tutorial first

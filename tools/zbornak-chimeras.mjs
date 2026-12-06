@@ -5,10 +5,12 @@
 //   node tools/zbornak-chimeras.mjs            -> $ZB_CHIMERAS (default /tmp/zb-chimeras)/c0.glb .. c7.glb
 import { writeFileSync, mkdirSync } from 'node:fs';
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const { noPointerLock } = await import('./noPointerLock.mjs');
 const OUT = process.env.ZB_CHIMERAS || '/tmp/zb-chimeras';
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage({ viewport: { width: 640, height: 360 } });
+await noPointerLock(pg);
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
 await pg.goto(process.env.GAME_URL || 'http://127.0.0.1:5199/', { waitUntil: 'load' });
 await pg.waitForFunction('window.game && window.game.state === "title"', null, { timeout: 180000 });

@@ -28,12 +28,14 @@
 //              on air there).
 // Blender side: build_downs_*.py run audit_coplanar (z-fight within a model) and audit_flips (inside-out primitives) on every build.
 const { chromium } = await import(process.env.PLAYWRIGHT || '/opt/node-tools/node_modules/playwright/index.mjs');
+const { noPointerLock } = await import('./noPointerLock.mjs');
 const MODE = process.argv[2] || 'all';
 const SEP = Number(process.env.SEP || 0.0008);
 const run = (m) => (MODE === 'all' && !['coverage', 'blocked', 'floating', 'rails', 'sunk'].includes(m)) || MODE === m;
 
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
 const pg = await b.newPage({ viewport: { width: 640, height: 360 } });
+await noPointerLock(pg);
 pg.setDefaultTimeout(900000);
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 const PLACE = process.env.PLACE || 'downs';
