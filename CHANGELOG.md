@@ -26,6 +26,16 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
     stockpile; a truck shop with a truck on jacks, a fuel depot with a fuelling island, a dispatch tower, a gatehouse and
     weighbridge on the haul road, a battery bank by the substation (moved east), a solar field. The tower crane moved to
     the yard's far side. `settlements.js` heliumMover drives the vehicles round the build's `mover` loops.
+  - **The land-trains' pit stop** (replacing draft 2's parked rigs): the Prospectors bound for the Exchange now leave the
+    ring at the haul road's junction and drive a one-way circuit through the works (`traffic.js` pitLane, pitStops): in
+    along the haul road, west through the north bay, where the loading rack's arms swing down over each tank car, fill it and
+    swing up; round the dispatch tower; east through the south bay under a gantry crane, which lifts each container off and
+    sets one from its row on in its place; out onto the ring. A train waits at each bay till its machines are done (only
+    while the place is in play). Two Prospectors in Meridian's colours per road out of the Exchange (four) run there and
+    back, so a train is usually in (one starts in the pit). The stackers moved to a yard of their own west of the gantry,
+    sharing one loop half a round apart; the container yard and its tower crane moved out along the haul road; the ship's
+    pad 5 m south, a bus pad 4 m east. The cargo trailer's container is a `box` pivot now (`build_landtrain.py`), so the
+    game can lift it off. `settlements.js` pitWorks, pitGantry.
 - **Quote boards face their board** (`meridian_kit.py` quote_board): the canvas faces were drawn facing +z whatever way the
   board turned; the mark now carries its yaw. A tall board shows more rows and fits its lettering to its width
   (`settlements.js` quoteBoard).

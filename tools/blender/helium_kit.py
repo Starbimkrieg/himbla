@@ -1079,28 +1079,42 @@ def haul_track(pts, w=7.0):
         put("apron", 0.0, cyl(x, 0.02, z, w / 2, 0.04, 16))
 
 
-def siding(L=50.0, D=20.0, tracks=(-4.0, 4.0)):
-    """the freight siding, L along x by D: a concrete apron, a yellow line down each track, the kerb"""
+def siding(L=50.0, D=20.0, lines=()):
+    """a freight apron, L along x by D: concrete, a yellow line down each side of each lane (xa, xb, z: along x), the kerb"""
     put("concrete", 0.03, bx(-L / 2, 0.0, -D / 2, L / 2, 0.12, D / 2))
     kbox(-L / 2, 0.0, -D / 2, L / 2, 0.12, D / 2)
-    for z in tracks:
+    for xa, xb, z in lines:
         for s in (-1, 1):
-            put("hazard", 0.0, bx(-L / 2 + 1.0, 0.12, z + s * 2.2 - 0.08, L / 2 - 1.0, 0.13, z + s * 2.2 + 0.08))
+            put("hazard", 0.0, bx(xa, 0.12, z + s * 2.2 - 0.08, xb, 0.13, z + s * 2.2 + 0.08))
     put("cream", 0.0, bx(-L / 2 + 0.3, 0.12, D / 2 - 0.4, L / 2 - 0.3, 0.13, D / 2 - 0.25))
 
 
+def gantry_rails(xa, xb, zr):
+    """the gantry's two rails along x from xa to xb at z +-zr, on an apron (0.12 high): a steel rail on a concrete beam, a
+    buffer stop at each end"""
+    for s in (-1, 1):
+        put("concrete", 0.02, bx(xa, 0.0, s * zr - 0.8, xb, 0.135, s * zr + 0.8))           # (2 cm proud of the apron)
+        put("steel", 0.0, bx(xa, 0.135, s * zr - 0.08, xb, 0.2, s * zr + 0.08))
+        for x, d in ((xa, 1), (xb, -1)):
+            put("hazard", 0.02, bx(min(x, x + d * 0.6), 0.135, s * zr - 0.5, max(x, x + d * 0.6), 0.9, s * zr + 0.5))
+            kbox(min(x, x + d * 0.6), 0.135, s * zr - 0.5, max(x, x + d * 0.6), 0.9, s * zr + 0.5)
+
+
 def load_rack(L=40.0, arms=(), y=6.0, reach=6.0):
-    """the tank train's loading rack along x, L long, its pipes on portal frames at y, each arm (x) a swinging boom out over
-    +z to a filling spout over a tank car `reach` out, a hose down, a lamp"""
+    """the tank train's loading rack along x, L long, its pipes on portal frames at y; at each arm's x a post, and on it the
+    arm, hinged at the post's top (an `arm` pivot the game swings up about x while no tank car stands under it). As built it
+    is down: a boom out over +z to a filling spout over a tank car `reach` out, a hose down, a lamp"""
     pipe_rack([(-L / 2, 0.0), (L / 2, 0.0)], y=y)
     for x in arms:
         put("steel", 0.02, bx(x - 0.25, 0.0, -0.25, x + 0.25, y + 2.6, 0.25))
         kbox(x - 0.25, 0.0, -0.25, x + 0.25, y + 2.6, 0.25)
-        put("cyan", 0.03, strut((x, y + 2.3, 0.0), (x, y + 1.3, reach), 0.16, 8))
-        put("steel", 0.0, strut((x, y + 2.6, 0.0), (x, y + 1.5, reach - 0.4), 0.04, 4))
-        put("dark", 0.02, cyl(x, y + 0.2, reach, 0.22, 2.2, 8))
-        put("he3", 0.0, cyl(x, y - 0.75, reach, 0.24, 0.12, 8))
-        put("hazard", 0.02, bx(x - 0.4, y + 1.0, reach - 0.4, x + 0.4, y + 1.35, reach + 0.4))
+        with at(x, 0.0, 0.0, y + 2.3):
+            with moving("arm"):
+                put("cyan", 0.03, strut((0, 0.0, 0.0), (0, -1.0, reach), 0.16, 8))
+                put("steel", 0.0, strut((0, 0.3, 0.0), (0, -0.8, reach - 0.4), 0.04, 4))
+                put("dark", 0.02, cyl(0, -2.1, reach, 0.22, 2.2, 8))
+                put("he3", 0.0, cyl(0, -3.05, reach, 0.24, 0.12, 8))
+                put("hazard", 0.02, bx(-0.4, -1.3, reach - 0.4, 0.4, -0.95, reach + 0.4))
 
 
 def workshop(L=26.0, D=16.0, H=10.0):

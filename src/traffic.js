@@ -781,8 +781,10 @@ export class Traffic {
     this.innerRings = [...this.rings].filter(([loc]) => loc.inner).map(([loc, R]) => this.buildGateRoads(loc, R));
     for (const [loc, R] of this.rings) this.buildRing(loc, R);
     for (const IR of this.innerRings) this.buildRing(IR.loc, IR);
+    for (const [loc, R] of this.rings) if (loc.pit) this.pitLane(loc, R);
     for (const loc of this.w.locations) for (const s of loc.paved || []) this.pavedStrip(loc, s);
     this.pieces.forEach((pc, i) => { pc.id = i; this.finishPiece(pc); });
+    for (const loc of this.rings.keys()) if (loc.pit) this.pitStops(loc);
     for (const R of this.rings.values()) this.ringStop(R);
     for (const IR of this.innerRings) this.innerStops(IR);
     for (const R of this.rings.values()) this.garageLink(R);
@@ -790,6 +792,7 @@ export class Traffic {
     this.roadVehicles = [];
     let civil = 0; // the Vostok road is -1 so the other roads keep their services
     for (const road of this.roads) this.populateRoad(road, road.A.restricted || (road.B && road.B.restricted) ? -1 : civil++);
+    for (const loc of this.rings.keys()) if (loc.pit && loc.pit.stops) this.populatePit(loc);
     this.populateGarage();
     for (const IR of this.innerRings) this.populateInner(IR);
   }
@@ -1874,6 +1877,69 @@ export class Traffic {
     this.stops.push(pc.stop);
   }
 
+  // ---------- the pit stop (`loc.pit`: settlements.js pitWorks, the Helium-3 Exchange's) ----------
+  // A one-way circuit inside the place, joined to the ring junction nearest its ends (the haul road's): one piece along
+  // `loc.pit.pts`, entered from either ring lane or straight off that junction's road, left onto either lane or straight
+  // onto the road. Only land-trains bound for its stops drive it (route, goalFor).
+  pitLane(loc, R) {
+    if (!R.arcs) return;
+    const M = R.M, kd = R.kd, P = loc.pit, gates = R.gates, n = gates.length;
+    const off = (e) => { const p = this.ringLocal(R, e.i); return Math.hypot(p.x - P.pts[0][0], p.z - P.pts[0][1]); };
+    let k = -1;
+    gates.forEach((e, i) => { if (e.gate && e.gate.entP && (k < 0 || off(e) < off(gates[k]))) k = i; });
+    if (k < 0) { console.warn('[traffic] no junction for the pit at', loc.id); return; }
+    const gt = gates[k].gate, c = gates[k].i, prev = (k + n - 1) % n;
+    const lane = (d, i) => R.W[wrap(i, M)].clone().addScaledVector(R.side[wrap(i, M)], LANE * d);
+    const laneT = (d, i) => R.tan[wrap(i, M)].clone().multiplyScalar(d);
+    const W = P.pts.map(([x, z]) => this.w.toWorld(loc, x, 0, z));
+    const p0 = W[0], t0 = dir(W[0], W[1]), p1 = W[W.length - 1], t1 = dir(W[W.length - 2], W[W.length - 1]);
+    const pit = this.newPiece('j', W, { town: loc, pit: true, vlim: 6 });
+    const opt = { town: loc, pit: true, vlim: 7 };
+    const into = (from, heading) => { const pc = this.newPiece('j', [from, ...this.bez(from, heading, p0, t0).slice(1)], opt); pc.next = [pit]; return pc; };
+    const onto = (to, heading, next) => { const pc = this.newPiece('j', this.bez(p1, t1, to, heading), opt); pc.next = [next]; return pc; };
+    // (in front, so a vehicle with no plan still takes the last way on: buildRing's)
+    R.arcs[1][prev].next.unshift(into(lane(1, c - kd), laneT(1, c - kd)));
+    R.arcs[-1][k].next.unshift(into(lane(-1, c + kd), laneT(-1, c + kd)));
+    gt.in.next.unshift(into(gt.inEnd, gt.inDir));
+    pit.next = [onto(lane(1, c + kd), laneT(1, c + kd), R.arcs[1][k]), onto(lane(-1, c - kd), laneT(-1, c - kd), R.arcs[-1][prev]), onto(gt.outStart, gt.outDir, gt.out)];
+    P.piece = pit;
+  }
+
+  // the pit's stops on its piece (loc.pit.spots, place frame), each leading on to the next (`then`); `at` the train
+  // standing at one, `busy` asked before it leaves (pitWorks)
+  pitStops(loc) {
+    const P = loc.pit, pc = P.piece;
+    if (!pc || !pc.path) return;
+    P.stops = P.spots.map(([x, z], i) => {
+      const q = this.w.toWorld(loc, x, 0, z);
+      let bi = 0, bd = Infinity;
+      pc.path.pts.forEach((p, j) => { const d = p.distanceToSquared(q); if (d < bd) { bd = d; bi = j; } });
+      return { loc, kind: 'road', piece: pc, s: pc.path.cum[bi], world: pc.path.pts[bi].clone(), pit: P, index: i, hold: 5, queue: [], at: null };
+    });
+    for (let i = 0; i + 1 < P.stops.length; i++) P.stops[i].then = P.stops[i + 1];
+  }
+
+  // The pit's own trains: two Prospectors in the place's colours on each road out of it (not a restricted one), running
+  // there and back (pickDest `runs`), so a train is usually in or on its way. The first starts in the pit.
+  populatePit(loc) {
+    let first = true;
+    this.roads.forEach((road, ri) => {
+      const other = road.A === loc ? road.B : road.B === loc ? road.A : null;
+      if (!other || other.restricted || road.uturn) return;
+      for (let lane = 0; lane < 2; lane++) {
+        const pc = first ? loc.pit.piece : road.lanes[lane];
+        const train = this.trainVehicle({ faction: loc.faction, type: 'prospector', cars: FREIGHT[(ri + lane) % 2 ? 1 : 3] });
+        Object.assign(train, driving('drive', first ? 45 : pc.len * (0.15 + this.r() * 0.7)), { runs: [loc, other] }); // (45 m in: its trailers on the piece)
+        this.move(train, pc);
+        if (first) Object.assign(train, { dest: loc, goal: loc.pit.stops[0] });
+        else this.plan(train);
+        first = false;
+        this.roadVehicles.push(train);
+        this.vehicles.push(train);
+      }
+    });
+  }
+
   // ---------- routing ----------
 
   // pieces after `from` to reach stop `goal`'s lane (Dijkstra over lane lengths); land-trains never take a place's inside
@@ -1882,9 +1948,10 @@ export class Traffic {
     const target = goal && goal.piece;
     if (!target) return null;
     const out = !!v && v.kind === 'landtrain';
+    const pitOK = !!from.pit || !!target.pit; // (a pit stop's circuit only for a train bound for it, or on its way out)
     const N = this.pieces.length;
     const d = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
-    for (const nx of from.next) { d[nx.id] = nx.len; prev[nx.id] = -2; }
+    for (const nx of from.next) if (pitOK || !nx.pit) { d[nx.id] = nx.len; prev[nx.id] = -2; }
     for (;;) {
       let bi = -1, bd = Infinity;
       for (let i = 0; i < N; i++) if (!done[i] && d[i] < bd) { bd = d[i]; bi = i; }
@@ -1896,13 +1963,14 @@ export class Traffic {
         for (let i = bi; i >= 0; i = prev[i]) out.unshift(this.pieces[i]);
         return out;
       }
-      for (const nx of pc.next) if (!(out && nx.inner) && bd + nx.len < d[nx.id]) { d[nx.id] = bd + nx.len; prev[nx.id] = bi; }
+      for (const nx of pc.next) if (!(out && nx.inner) && (pitOK || !nx.pit) && bd + nx.len < d[nx.id]) { d[nx.id] = bd + nx.len; prev[nx.id] = bi; }
     }
   }
 
   // where a vehicle bound for town `dest` stops: its ring stop, or (a car or buggy, half the time; the place's own traffic
-  // always) one of its inner stops
+  // always) one of its inner stops, or (a freight rig, not a restricted base's) its pit stop
   goalFor(v, dest) {
+    if (v.kind === 'landtrain' && v.type === 'prospector' && !v.shuttle && dest.pit && dest.pit.stops) return dest.pit.stops[0];
     const inner = dest.innerStops;
     if (inner && inner.length && v.kind !== 'landtrain' && (v.home || this.r() < 0.5)) {
       const pick = inner.filter((st) => st !== v.goal);
@@ -1915,6 +1983,7 @@ export class Traffic {
   pickDest(v) {
     if (v.home) return v.home;   // (the place's own traffic: populateInner)
     const here = v.piece.kind === 'e' ? v.piece.toLoc : v.piece.town;
+    if (v.runs) return here === v.runs[0] ? v.runs[1] : v.runs[0]; // (a pit's own trains: there and back)
     // Vostok supply trains only work their own road, end to end
     if (v.shuttle) return v.piece.kind === 'e' && v.shuttle.includes(here) ? here : v.shuttle.find((l) => l !== here) || v.shuttle[0];
     // nobody else drives into a restricted zone
@@ -1968,21 +2037,7 @@ export class Traffic {
       ? [{ faction: base.faction, type: 'moonliner', cars: ['pax', 'pax', 'pax'] }, { faction: base.faction, type: 'prospector', cars: FREIGHT[0] }]
       : [this.trainSpec(road, k)];
     (trains ? specs : []).forEach((spec, n) => {
-      const lt = makeLandTrain(spec);
-      this.w.scene.add(lt.root);
-      for (const t of lt.trailers) this.w.scene.add(t.root);
-      const train = add({
-        ...lt, kind: 'landtrain', vmax: 11, acc: 1.4, front: 4.6, tail: 4.4 + lt.trailers.length * 9.9, waitT: spec.type === 'moonliner' ? 16 : 12,
-        quat: lt.root.quaternion, view: 1200, radius: 6, boarding: 0, wheelR: 1.2, shuttle: military ? [road.A, road.B] : null,
-        pax: spec.type === 'moonliner' ? [1, 3] : null, hp: TRAIN_HP, maxHp: TRAIN_HP, hitR: 4.8, credits: 60,
-      }, military ? n : undefined);
-      train.trailers.forEach((t, i) => {
-        t.offset = 4.3 + 1.6 + 4.0 + i * 9.9;
-        t.hintF = { i: 0, f: 0 }; t.hintR = { i: 0, f: 0 };
-        t.plat = { pos: new THREE.Vector3(), prevPos: new THREE.Vector3(), vel: new THREE.Vector3(), decks: t.decks, quat: t.root.quaternion };
-        this.platforms.push(t.plat);
-      });
-      this.vehicles.push(train);
+      this.vehicles.push(add(this.trainVehicle(spec, military ? [road.A, road.B] : null), military ? n : undefined));
     });
     if (military) return;
     // hover-cars hop over slower traffic instead of queueing (the jar can scoop these)
@@ -1998,6 +2053,26 @@ export class Traffic {
     // buggy (crawler): queues behind slower traffic
     const b = add({ ...this.makeBuggyRig(k), ...buggyStats(this.r()) });
     this.crawlers.push(b);
+  }
+
+  // a land-train for `spec` (makeLandTrain's) in the scene, its trailers' decks standable, not yet on a road; `shuttle`
+  // the two ends of the only road it works (a restricted base's)
+  trainVehicle(spec, shuttle = null) {
+    const lt = makeLandTrain(spec);
+    this.w.scene.add(lt.root);
+    for (const t of lt.trailers) this.w.scene.add(t.root);
+    const train = {
+      ...lt, kind: 'landtrain', vmax: 11, acc: 1.4, front: 4.6, tail: 4.4 + lt.trailers.length * 9.9, waitT: spec.type === 'moonliner' ? 16 : 12,
+      quat: lt.root.quaternion, view: 1200, radius: 6, boarding: 0, wheelR: 1.2, shuttle,
+      pax: spec.type === 'moonliner' ? [1, 3] : null, hp: TRAIN_HP, maxHp: TRAIN_HP, hitR: 4.8, credits: 60,
+    };
+    train.trailers.forEach((t, i) => {
+      t.offset = 4.3 + 1.6 + 4.0 + i * 9.9;
+      t.hintF = { i: 0, f: 0 }; t.hintR = { i: 0, f: 0 };
+      t.plat = { pos: new THREE.Vector3(), prevPos: new THREE.Vector3(), vel: new THREE.Vector3(), decks: t.decks, quat: t.root.quaternion };
+      this.platforms.push(t.plat);
+    });
+    return train;
   }
 
   // a road buggy added to the scene; k picks colour and driver
@@ -2681,11 +2756,13 @@ export class Traffic {
         v.exchanged = true;
         if (v.pax) this.exchange(v, v.goal);
       }
-      // hold the doors (up to 14 s extra) for passengers still walking up
-      if (v.timer <= 0 && (!v.boarding || v.timer < -14)) {
+      // hold the doors (up to 14 s extra) for passengers still walking up; at a pit stop, wait for its machines
+      const st = v.goal;
+      if (v.timer <= 0 && (!v.boarding || v.timer < -14) && !(st && st.pit && st.pit.busy(st.index, v))) {
         v.state = 'drive';
         for (const wk of this.walkers) if (wk.owner === v && wk.board) this.release(wk);
-        this.plan(v);
+        if (st && st.at === v) st.at = null;
+        if (st && st.then) { v.goal = st.then; v.plan = []; } else this.plan(v);
       }
     } else {
       limit = Math.min(limit, pc.vlim * (v.kind === 'car' ? 1.7 : 1)); // hover-cars outpace the town crawl to get past what they hop
@@ -2714,7 +2791,7 @@ export class Traffic {
         if (toStop > -2) {
           limit = Math.min(limit, 0.6 + Math.sqrt(2 * 1.2 * Math.max(0, toStop - 0.3)));
           if (v.pax && toStop < 300) this.queueBoarders(st, v);
-          if (fin === pc && toStop < 0.5) { v.state = 'stop'; v.timer = st.hold ? st.hold * (0.5 + this.r()) : v.waitT; v.cur = 0; v.exchanged = false; }
+          if (fin === pc && toStop < 0.5) { v.state = 'stop'; v.timer = st.hold ? st.hold * (0.5 + this.r()) : v.waitT; v.cur = 0; v.exchanged = false; if (st.pit) st.at = v; }
         }
       }
       if (v.state === 'drive') {

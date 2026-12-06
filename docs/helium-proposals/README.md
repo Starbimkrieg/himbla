@@ -85,13 +85,11 @@ industrial buildings. Everything here is part of the shared site, so it stands r
 
 ![From above, draft 2 (north at the top)](b2_plan.jpg)
 
-- **The freight siding** (middle south): a concrete apron by the haul road's end with two Prospector rigs parked in
-  Meridian's colours, the game's own land-train model. The tank train stands under a loading rack: a pipe bridge off the
-  rack from the spheres, its three cyan arms swung out over the tank cars with their spouts down. The container train has a
-  staging row of containers beside it.
-- **Two reach stackers** (new model) work between the staging row and the yard's end. Each drives up to a slot, lowers its
-  boom, takes the container there or sets its own down, backs out and drives round to the other slot. The containers
-  really move: a slot it empties stays empty until a stacker brings one back.
+- **The freight siding**, since replaced by the pit stop below: two Prospector rigs parked on an apron by the haul road's
+  end, the tank train under a loading rack, the container train beside a staging row.
+- **Two reach stackers** (new model), now in a yard of their own (below). Each drives up to a slot, lowers its boom, takes
+  the container there or sets its own down, backs out and drives on. The containers really move: a slot it empties stays
+  empty until a stacker brings one back.
 - **Two haul trucks** (new model) run a loop in the empty ground west of the plaza. They fill at the bank's toe, drive
   round, and tip their beds onto a new ore stockpile, on a graded haul track.
 - **The truck shop** (north of the middle): two tall bays lit inside, a gantry beam, a tyre rack, a third truck up on
@@ -105,12 +103,42 @@ industrial buildings. Everything here is part of the shared site, so it stands r
   (the game's) north of the radiators.
 - **More people** at the dispatch tower's foot, the fuelling island and the siding's west end.
 
-The tower crane moved to the yard's far side to make room for the siding; the two flood masts that stood on the siding's
-and the substation's new ground are gone.
+The two flood masts that stood on the siding's and the substation's new ground are gone.
+
+## The pit stop: land-trains in and out
+
+![The pit stop from above (north at the top)](pit_plan.jpg)
+
+Asked for after draft 2 (December 2026): real land-trains driving in and out instead of parked rigs, a pit stop where they
+are loaded and unloaded. The parked rigs are gone; the trains are the road network's own.
+
+- **The circuit:** a Prospector bound for the Exchange leaves the ring at the haul road's junction (from either way round
+  the ring, or straight off the Tranquility road) and drives one way: in along the haul road, left into the **north bay**,
+  round the **dispatch tower** at the west end, back east through the **south bay**, right onto the haul road and out to
+  the ring. A concrete slab under both bays, a yellow line down each side of each.
+- **The north bay, Helium-3:** the train stops under the loading rack, an arm over each trailer. Over each tank car the
+  arm swings down, fills it a while (8 s) and swings back up.
+- **The south bay, containers:** a gantry crane (the Meridian yard's) runs on rails over the bay and a row of three slots
+  beside it. For each container trailer it lifts the box off, sets it in an empty slot, takes a full slot's box and sets
+  that on the trailer, so the train leaves with a different container from the one it came with. Idle, it moves a box along
+  its row now and then.
+- **The train waits** at each bay till its machines are done, then drives on; a second train queues behind it. (Only while
+  you are near: away from the Exchange nothing waits.)
+- **Who comes:** every Prospector whose trip ends at the Exchange (the Vostok supply train still uses the ring stop), and
+  four of the Exchange's own, two per road out of it (Tranquility, Shackleton), in Meridian's colours, running there and
+  back. One starts in the pit.
+- **Moved to make room:** the stackers have a yard of their own west of the gantry (three slots, one loop both drive half a
+  round apart, so they never meet where it crosses itself); the container yard, smaller, and its tower crane stand further
+  out along the haul road; the ship's pad 5 m south, a bus pad 4 m east.
 
 | | |
 |---|---|
-| ![The siding: the rigs, the loading rack, the stackers](b2_siding.jpg) | ![The stackers at the staging row and the yard](b2_stackers.jpg) |
+| ![A train under the loading rack, its arms down](pit_north.jpg) | ![The gantry lifting a container off](pit_gantry.jpg) |
+| ![Round the dispatch tower](pit_turn.jpg) | ![The stackers' yard](pit_stackers.jpg) |
+
+| | |
+|---|---|
+| ![The siding as draft 2 had it (since replaced by the pit stop)](b2_siding.jpg) | ![The stackers at draft 2's staging row](b2_stackers.jpg) |
 | ![The haul trucks at the stockpile](b2_trucks.jpg) | ![The truck shop](b2_shop.jpg) |
 | ![The substation and battery bank](b2_east.jpg) | ![The gatehouse and weighbridge on the haul road](b2_gate.jpg) |
 | ![The solar field behind the silos and stacks](b2_solar.jpg) | |
@@ -122,6 +150,10 @@ and the substation's new ground are gone.
   - the pieces in `helium_kit.py` (on `meridian_kit.py`'s helpers), the plan in `helium_plan.py`.
 - `src/settlements.js` buildHeliumHub lays it, `src/world.js` buildMine picks it. It turns the bucket wheel about its axle,
   pumps the drill, and runs ore lumps up the conveyor along the build's `belt` path.
+- The pit (`pit` mark: its circuit, stops and the trailers' spacing) is one road piece the traffic joins to the haul
+  road's ring junction (`traffic.js` pitLane, pitStops); `settlements.js` pitWorks swings the arms (`arm` pivots) and
+  drives the gantry (`gantry` mark), and holds a train at a stop till they're done. The cargo trailer's container is a
+  `box` pivot (`build_landtrain.py`) the game hides while the gantry holds it.
 - The stackers and trucks are roots of their own (`helium_stacker`, `helium_truck`: the boom, spreader and bed are pivots).
   The site's `mover` marks give each a closed loop of points, each point driven into forwards or backwards, with a wait
   and what happens there; `slot` marks give the stackers' container slots. The parked rigs are the game's land-train at
@@ -141,6 +173,5 @@ and the substation's new ground are gone.
 ## To decide
 
 1. **Which office**: B, Holder, is liked.
-2. **Draft 2**: as it stands, or changed (more or fewer vehicles, the trains driving in and out on the road instead of
-   parked, the mass driver).
+2. **Draft 2 with the pit stop**: as it stands, or changed (more or fewer trains, the mass driver).
 3. **When it's picked:** it becomes the Exchange for everyone, and today's code-built one goes.

@@ -1623,7 +1623,7 @@ export function cargoSlot(slot, faction = 'kepler') {
 function ltUnit(name, faction) {
   const B = SHIP_PARTS['lt_' + name], pal = LAND_TRAIN_FACTIONS[faction];
   const matFor = perSlot((slot) => (slot in pal ? toon(pal[slot]) : LT_GLOW[slot] !== undefined ? glow(LT_GLOW[slot]) : toon(LT_TOON[slot] ?? 0xff00ff)));
-  const out = { wheels: [], beacon: null, bar: null, rod: null, eye: null };
+  const out = { wheels: [], beacon: null, bar: null, rod: null, eye: null, box: null }; // (box: the cargo unit's container)
   const root = buildPivots(B, {
     matFor,
     shadow: (slot, node) => LT_GLOW[slot] === undefined && node.role !== 'livery',

@@ -18,6 +18,7 @@
 #   bar      a trailer's drawbar, re-aimed each frame from its yoke to the pin of the unit in front; it carries
 #   rod      (scaled along z to the gap) and
 #   eye      (slid to the rod's end)
+#   box      the cargo unit's container (its meshes under it), lifted off at the Helium-3 Exchange's siding
 #   livery   one per faction per unit (extra `faction`): emblem and name. The game shows the train's and hides the rest.
 # Each root carries `radius`, `wheelRadius` and `decks`: standable solid boxes as a flat list of (hx, hy, hz, y, z)
 # groups in the unit's frame (rideable roofs and gantries).
@@ -612,38 +613,42 @@ decks(TK, [(0.55, 2.43, 3.1, 2.43, 0), (1.55, 1.85, 3.5, 1.85, 0), (1.75, 1.0, 4
 # =====================================================================================================
 # PROSPECTOR CONTAINERS: a corrugated cargo box, and an armoured explosives magazine
 # =====================================================================================================
-def container_frame(R, body_slot, ribbed):
-    """Flat deck, box, corner castings and a rideable flat roof."""
+def container_frame(R, body_slot, ribbed, B=None):
+    """Flat deck, box, corner castings and a rideable flat roof. The box's parts go under B if given (the cargo unit's `box`
+    pivot), the deck and base under R."""
+    B = B or R
     prospector_base(R)
     rb("deck", 1.75, 0.1, 3.95, (0, 1.72, 0), "dark", R, 0.05, 0.1)
-    rb("box", 1.55, 1.4, 3.62, (0, 3.3, 0), body_slot, R, 0.07, 0.06)
+    rb("box", 1.55, 1.4, 3.62, (0, 3.3, 0), body_slot, B, 0.07, 0.06)
     if ribbed:
         for sx in (-1, 1):
             for k in range(18):
-                rb(f"rib{sx}_{k}", 0.035, 1.28, 0.055, (sx * 1.57, 3.3, -3.3 + k * 0.388), body_slot, R, 0.02, 0.3, nu=6, nv=4)
+                rb(f"rib{sx}_{k}", 0.035, 1.28, 0.055, (sx * 1.57, 3.3, -3.3 + k * 0.388), body_slot, B, 0.02, 0.3, nu=6, nv=4)
         for k in range(10):
-            rb(f"roofRib{k}", 1.42, 0.03, 0.06, (0, 4.72, -3.2 + k * 0.7), body_slot, R, 0.02, 0.3, nu=6, nv=4)
+            rb(f"roofRib{k}", 1.42, 0.03, 0.06, (0, 4.72, -3.2 + k * 0.7), body_slot, B, 0.02, 0.3, nu=6, nv=4)
     for sx in (-1, 1):
-        rb(f"roofRail{sx}", 0.08, 0.06, 3.62, (sx * 1.52, 4.74, 0), "dark", R, 0.03, 0.2)
+        rb(f"roofRail{sx}", 0.08, 0.06, 3.62, (sx * 1.52, 4.74, 0), "dark", B, 0.03, 0.2)
         for sz in (-1, 1):
-            rb(f"cast{sx}{sz}", 0.2, 0.17, 0.22, (sx * 1.5, 1.95, sz * 3.55), "dark", R, 0.03, 0.2)
-            rb(f"castT{sx}{sz}", 0.2, 0.17, 0.22, (sx * 1.5, 4.62, sz * 3.55), "dark", R, 0.03, 0.2)
+            rb(f"cast{sx}{sz}", 0.2, 0.17, 0.22, (sx * 1.5, 1.95, sz * 3.55), "dark", B, 0.03, 0.2)
+            rb(f"castT{sx}{sz}", 0.2, 0.17, 0.22, (sx * 1.5, 4.62, sz * 3.55), "dark", B, 0.03, 0.2)
     rb("tail", 0.8, 0.08, 0.04, (0, 2.0, -3.95), "tail", R, 0.02, 0.2)
     decks(R, [(1.7, 2.36, 3.7, 2.36, 0)])
 
 
 # ---- cargo container: faction-coloured corrugated steel, branding plate per flank, barred doors ----
+# (the container is a `box` pivot, so the game can lift it off: the Helium-3 Exchange's gantry swaps it)
 CG = unit("prospector_cargo")
-container_frame(CG, "body", True)
+CGB = PV("box", (0, 0, 0), CG, role="box")
+container_frame(CG, "body", True, CGB)
 # doors at each end (decals.py container_doors, shared with the crane's load and cargo.py)
 for name, geo, slot, ink in container_doors("body"):
-    M(name, geo, slot, CG, ink)
+    M(name, geo, slot, CGB, ink)
 for sx in (-1, 1):
-    rb(f"plate{sx}", 0.04, CARGO_PLATE_HALF[1], CARGO_PLATE_HALF[0], (sx * 1.64, CARGO_PLATE_Y, 0.0), "dark", CG, 0.03, 0.08)
+    rb(f"plate{sx}", 0.04, CARGO_PLATE_HALF[1], CARGO_PLATE_HALF[0], (sx * 1.64, CARGO_PLATE_Y, 0.0), "dark", CGB, 0.03, 0.08)
 
 
 # plate and stencilled container number, centred on the box (decals.py cargo_decals, shared with the crane's load)
-ident(CG, "livery", lambda f, piv: cargo_decals(f, piv, PFX))
+ident(CGB, "livery", lambda f, piv: cargo_decals(f, piv, PFX))
 CG["radius"] = 4.4
 
 # ---- explosives container: smooth red armoured magazine, OSHA / DOT signs, strobes, lightning rod ----

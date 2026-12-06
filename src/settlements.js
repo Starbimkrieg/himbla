@@ -7,8 +7,7 @@ import { glow, glowShared, gradientMap } from './toon.js';
 import { patchBermMaterial } from './moonSkins.js';
 import { market, tickerText } from './market.js';
 import { casinoNode, casinoSlot, lotNode, lotSlot } from './models.js';
-import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot, meridianModel, meridianSlot, heliumModel, heliumSlot, makeLandTrain, makeCargoBox } from './models.js';
-import { linkBar } from './traffic.js';
+import { keplerModel, keplerSlot, militaryModel, militarySlot, pirateModel, pirateSlot, meridianModel, meridianSlot, heliumModel, heliumSlot, makeCargoBox } from './models.js';
 import { CARGO_OF, looted } from './outpostLooks.js';
 import { KEPLER_PAD, DOOR_HEX, TUNNEL, HALL_FLAGS, SHOP_SCALE, SHOP_OFF, SHOP_UNITS, TOWN_LAYOUT, keplerLayout } from './keplerLayout.js';
 import { bakeUnitRow } from './ilmbCore.js';
@@ -1210,26 +1209,20 @@ export function buildHeliumHub(world, loc, draft) {
     for (const n of marks('keep')) (loc.keep ||= []).push({ x: n.pos.x, z: n.pos.z, r: n.data.r });
     for (const n of marks('pad')) pads.push(n);
     for (const n of marks('flag')) world.flag(loc, n.pos.x, n.pos.z, [blue, 0x7dff6a, blue], n.data.h || 18);
-    // the lively works: the stackers' slots, the vehicles on their loops, the parked rigs and the truck in the shop
+    // the lively works: the slots the stackers and the gantry move containers between, the vehicles on their loops, the
+    // pit stop's machines and the truck in the shop
     const slots = {};
     for (const n of marks('slot')) {
-      const d = n.data, yaw = d.yaw || 0;
-      cargoStack(k, n.pos.x, n.pos.z, d.n, freight(d.f), yaw, n.pos.y);
-      const box = makeCargoBox({ faction: freight(d.f)[0] }).root;
+      const d = n.data, yaw = d.yaw || 0, top = n.pos.y + d.n * CARGO_BOX.h;
+      if (d.n) cargoStack(k, n.pos.x, n.pos.z, d.n, freight(d.f), yaw, n.pos.y);
+      const box = makeCargoBox({ faction: freight(d.f)[d.n % freight(d.f).length] }).root;
       box.visible = !!d.full;
-      k.dyn(box, n.pos.x, n.pos.y + d.n * CARGO_BOX.h, n.pos.z, yaw);
-      slots[d.id] = { box, top: n.pos.y + d.n * CARGO_BOX.h };
+      k.dyn(box, n.pos.x, top, n.pos.z, yaw);
+      slots[d.id] = { box, top, x: n.pos.x, z: n.pos.z, yaw };
     }
     for (const n of marks('mover')) k.dyn(heliumMover(n.data, slots), 0, 0, 0);
-    for (const n of marks('train')) {
-      const yaw = n.data.yaw || 0, units = 1 + n.data.cars.split(',').length;
-      k.dyn(parkedTrain(n.data), n.pos.x, n.pos.y, n.pos.z, yaw);
-      // a box round each unit, the tractor's and each trailer's (to their roofs, about 4.7 m)
-      for (let i = 0; i < units; i++) {
-        const back = i ? 4.3 + 1.6 + 4.0 + (i - 1) * 9.9 : 0;
-        k.solid(1.75, 2.35, 4.4, n.pos.x - Math.sin(yaw) * back, n.pos.z - Math.cos(yaw) * back, yaw, n.pos.y);
-      }
-    }
+    const pit = marks('pit')[0];
+    if (pit) pitWorks(k, loc, pit.data, marks('arm'), marks('gantry')[0], slots);
     for (const n of marks('truck')) {
       const r = heliumRig('truck'), yaw = n.data.yaw || 0;
       if (r.load) r.load.visible = false;
@@ -1266,16 +1259,208 @@ function heliumRig(name) {
   return out;
 }
 
-// A parked land-train (`type`, `cars` comma-separated) in Meridian's livery: the tractor at the origin facing +z, its
-// trailers behind on their drawbars (as the Asset Row's)
-function parkedTrain({ type = 'prospector', cars = 'cargo,cargo,cargo' }) {
-  const lt = makeLandTrain({ faction: 'meridian', type, cars: cars.split(',') });
-  const train = new THREE.Group();
-  train.add(lt.root);
-  lt.trailers.forEach((t, i) => { t.root.position.z = -(4.3 + 1.6 + 4.0 + i * 9.9); train.add(t.root); });
-  train.updateMatrixWorld(true);
-  lt.trailers.forEach((t, i) => linkBar(t, i ? lt.trailers[i - 1].root : lt.root, i ? -4.25 : -4.55));
-  return train;
+// The pit stop's machines (helium_plan.py pit; traffic.js pitLane drives the land-trains round it). `loc.pit` carries
+// the circuit (pts, place frame), its two stops (spots) and the trailers' distances behind the tractor; traffic.js adds the
+// stops' records (stops: `at` the train standing there) and asks `busy(i, v)` before a train leaves stop i. At the north
+// stop the loading rack's arms swing down over the tank cars, fill them a while and swing up; at the south stop the gantry
+// lifts each container trailer's box off into an empty slot of its row and sets a full slot's box on. Only while the
+// place is active (its ticks run): away from it nothing waits, and work left half done is put right when it is next seen.
+const ARM_UP = -1.1, ARM_RATE = 0.6, FILL_T = 8; // an arm's stowed turn about its hinge (rad), its swing (rad/s), filling (s)
+const GANTRY_RUN = 2.5, TROLLEY_RUN = 2.0, HOIST = 2.5, GANTRY_SET = 0.8; // travel, trolley, hoist (m/s), pause to latch (s)
+const GANTRY_CLEAR = 6.2; // a held box's base while it moves: over the trains (about 5 m) and the row
+const TRAILER_BOX_Y = 1.82; // a cargo trailer's deck top: its box stands here (build_landtrain.py container_frame)
+function pitWorks(k, loc, data, armNodes, gn, slots) {
+  const pairs = (s) => s.split(';').map((q) => q.split(',').map(Number));
+  const pts = pairs(data.pts), spots = pairs(data.stops), behind = String(data.trailers).split(',').map(Number);
+  const P = (loc.pit = { pts, spots, stops: null, busy: () => false });
+  // each stop's heading along the circuit, so trailer j stands behind[j] back from the stop
+  const heading = spots.map(([x, z]) => {
+    let bi = 0, bd = Infinity;
+    pts.forEach(([px, pz], i) => { const d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd && i < pts.length - 1) { bd = d; bi = i; } });
+    const dx = pts[bi + 1][0] - pts[bi][0], dz = pts[bi + 1][1] - pts[bi][1], l = Math.hypot(dx, dz);
+    return [dx / l, dz / l];
+  });
+  const trailerAt = (i, j) => [spots[i][0] - heading[i][0] * behind[j], spots[i][1] - heading[i][1] * behind[j]];
+  const standing = (i) => { const st = P.stops && P.stops[i], v = st && st.at; return v && v.state === 'stop' && v.goal === st ? v : null; };
+  const site = k.root, I = new THREE.Matrix4(), _p = new THREE.Vector3();
+
+  // the arms: a piece each, swung about its hinge's x (turned by its yaw); `v` the train it is filling
+  const arms = armNodes.map((n) => {
+    const piece = part(0xffffff, (q) => q.baked(n, heliumMat, I));
+    const yaw = n.data.yaw || 0;
+    const a = { piece, x: n.pos.x, axis: new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), angle: ARM_UP, fill: 0, v: null };
+    k.dyn(piece, n.pos.x, n.pos.y, n.pos.z);
+    piece.quaternion.setFromAxisAngle(a.axis, ARM_UP);
+    return a;
+  });
+  let filling = null;
+  const tickArms = (dt) => {
+    const v = standing(0);
+    if (v && v !== filling) {
+      v.trailers.forEach((t, j) => {
+        if (t.kind !== 'tank') return;
+        const [x] = trailerAt(0, j), a = arms.find((q) => Math.abs(q.x - x) < 2);
+        if (a) { a.v = v; a.fill = FILL_T; }
+      });
+    }
+    filling = v;
+    for (const a of arms) {
+      if (a.v && a.v !== v) a.v = null; // (it left half filled: wrecked, or the place went quiet)
+      const want = a.v && a.fill > 0 ? 0 : ARM_UP;
+      a.angle += Math.sign(want - a.angle) * Math.min(Math.abs(want - a.angle), ARM_RATE * dt);
+      if (a.v && a.angle === 0) a.fill -= dt;
+      if (a.v && a.fill <= 0 && a.angle === ARM_UP) a.v = null;
+      a.piece.quaternion.setFromAxisAngle(a.axis, a.angle);
+    }
+  };
+
+  const G = gn ? pitGantry(k, gn) : null;
+  // a trailer's box: the one the gantry set on it before (`cargoBox`), or its own (the model's `box` pivot)
+  const deck = (t, off) => {
+    const d = t.decks[0];
+    if (!d) return;
+    if (!d.boxed) d.boxed = { hy: d.hy, y: d.y }; // (the standable box with a container on: to its roof)
+    if (off) { d.hy = TRAILER_BOX_Y / 2; d.y = TRAILER_BOX_Y / 2; } else { d.hy = d.boxed.hy; d.y = d.boxed.y; }
+  };
+  const takeOff = (t, faction) => {
+    let box = t.cargoBox;
+    if (box) t.cargoBox = null;
+    else { box = makeCargoBox({ faction }).root; if (t.box) t.box.visible = false; }
+    deck(t, true);
+    return box;
+  };
+  const setOn = (t, box) => {
+    if (!box) { if (t.box) t.box.visible = true; deck(t, false); return; } // (it had nothing to set on: the trailer keeps its own)
+    t.root.add(box);
+    box.position.set(0, TRAILER_BOX_Y, 0);
+    box.rotation.set(0, 0, 0);
+    t.cargoBox = box;
+    deck(t, false);
+  };
+  const putInSlot = (s, box) => {
+    if (!box) return;
+    if (s.box) s.box.removeFromParent();
+    site.add(box);
+    box.position.set(s.x, s.top, s.z);
+    box.rotation.set(0, s.yaw, 0);
+    box.visible = true;
+    s.box = box;
+  };
+  const row = G ? Object.values(slots).filter((s) => Math.abs(s.z - G.z) < 12 && s.x >= G.x0 - 1 && s.x <= G.x1 + 1) : [];
+  const full = (s) => s.box && s.box.visible;
+  let working = null, open = null, idleT = 0; // the train at the south stop being worked, the trailer whose box is off
+  const tickGantry = (dt) => {
+    const v = standing(1);
+    if (working && v !== working) {
+      // it left mid-swap: its trailer keeps its own box, and what the gantry holds goes back to the row
+      G.jobs = G.jobs.filter((j) => j.v !== working);
+      if (G.cur && G.cur.v === working) G.cur = null;
+      if (open) { if (open.box) open.box.visible = true; open.cargoBox = null; deck(open, false); open = null; }
+      if (G.carry) G.jobs.unshift({ v: null, at: () => row.find((s) => !full(s)), act: (s) => { if (G.carry) putInSlot(s, G.release()); } });
+      working = null;
+    }
+    if (v && v !== working && !G.jobs.length) {
+      working = v;
+      const y = site.worldToLocal(_p.copy(v.pos)).y + TRAILER_BOX_Y;
+      v.trailers.forEach((t, j) => {
+        if (t.kind !== 'cargo') return;
+        const [x, z] = trailerAt(1, j);
+        let into = null;
+        G.jobs.push(
+          { v, at: () => ({ x, z, y }), act: () => { G.hold(takeOff(t, v.faction)); open = t; } },
+          { v, at: () => (into = row.find((s) => !full(s))), act: (s) => putInSlot(s, G.release()) },
+          { v, at: () => row.find((s) => full(s) && s !== into), act: (s) => { G.hold(s.box); s.box = null; } },
+          { v, at: () => ({ x, z, y }), act: () => { setOn(t, G.release()); open = null; } },
+        );
+      });
+    }
+    // idle a while: move a box along the row
+    idleT = G.jobs.length || G.cur ? 0 : idleT + dt;
+    if (idleT > 14 && row.some(full) && row.some((s) => !full(s))) {
+      idleT = 0;
+      let from = null;
+      G.jobs.push(
+        { v: null, at: () => (from = row.filter(full)[Math.floor(Math.random() * row.filter(full).length)]), act: (s) => { G.hold(s.box); s.box = null; } },
+        { v: null, at: () => row.filter((s) => !full(s) && s !== from)[0] || from, act: (s) => putInSlot(s, G.release()) },
+      );
+    }
+    G.step(dt);
+  };
+  P.arms = arms; P.gantry = G; // (for a look from the console)
+  P.busy = (i, v) => {
+    if (!loc.active) return false;
+    return i === 0 ? arms.some((a) => a.v === v) : !!G && (G.jobs.some((j) => j.v === v) || (G.cur && G.cur.v === v));
+  };
+  const driver = G ? G.body : new THREE.Group();
+  const own = driver.userData.tick;
+  driver.userData.tick = (o, dt, t) => {
+    if (own) own(o, dt, t);
+    tickArms(dt);
+    if (G) tickGantry(dt);
+  };
+  if (!G) k.dyn(driver, 0, 0, 0);
+}
+
+// The pit stop's gantry (build_gantry.py) at its mark, on rails along x over the south bay and its row: travel x0..x1
+// (place frame), the trolley across. It works a queue of jobs ({ v, at() -> where, act(where) }): up till a held box
+// clears the trains, across to `at`, down till it (or the spreader) meets the container's base there (y), act, next.
+// `hold` / `release` the box.
+function pitGantry(k, gn) {
+  const C = gantryModel(), color = YEL, faction = 'meridian';
+  const mat = (slot) => slotMat(craneSlot(slot, color, faction));
+  const piece = (node) => part(color, (q) => {
+    const walk = (n, m) => {
+      q.baked(n, mat, m);
+      for (const c of n.kids) if (c.role === 'load') walk(c, nodeMatrix(c, m));
+    };
+    walk(node, new THREE.Matrix4());
+  });
+  const body = piece(C.root);
+  for (const b of C.blinkers) body.add(blinkLamp(b, 0.3));
+  const trolley = piece(C.trolley), cable = piece(C.cable), hook = piece(C.hook);
+  for (const [o, n] of [[trolley, C.trolley], [cable, C.cable], [hook, C.hook]]) o.position.copy(n.pos);
+  trolley.add(cable, hook);
+  body.add(trolley);
+  const drop = C.hook.data.drop || 8.9, top = C.trolley.pos.y + C.hook.pos.y; // (hook origin to a held box's base)
+  const ropeMin = 1.5, ropeFor = (y) => Math.max(ropeMin, top - drop - y), ropeUp = ropeFor(GANTRY_CLEAR);
+  const G = {
+    body, z: gn.pos.z, x0: gn.data.x0, x1: gn.data.x1, jobs: [], cur: null, carry: null,
+    x: (gn.data.x0 + gn.data.x1) / 2, tz: 0, rope: ropeUp, phase: '', wait: 0, where: null,
+    hold(box) { if (G.carry) G.carry.removeFromParent(); box.removeFromParent(); hook.add(box); box.position.set(0, -drop, 0); box.rotation.set(0, Math.PI / 2, 0); box.visible = true; G.carry = box; },
+    release() { const b = G.carry; G.carry = null; if (b) b.removeFromParent(); return b; },
+  };
+  const toward = (a, b, r) => a + Math.sign(b - a) * Math.min(Math.abs(b - a), r);
+  G.step = (dt) => {
+    if (!G.cur) {
+      const j = G.jobs.shift();
+      if (!j) return;
+      const w = j.at();
+      if (!w) return; // (nowhere to do it: dropped)
+      G.cur = j; G.where = w; G.phase = 'up';
+    }
+    const w = G.where;
+    if (G.phase === 'up') { G.rope = toward(G.rope, Math.min(G.rope, ropeUp), HOIST * dt); if (G.rope <= ropeUp) G.phase = 'run'; }
+    else if (G.phase === 'run') {
+      G.x = toward(G.x, Math.min(G.x1, Math.max(G.x0, w.x)), GANTRY_RUN * dt);
+      G.tz = toward(G.tz, w.z - G.z, TROLLEY_RUN * dt);
+      if (G.x === Math.min(G.x1, Math.max(G.x0, w.x)) && G.tz === w.z - G.z) G.phase = 'down';
+    } else if (G.phase === 'down') {
+      const r = ropeFor(w.y ?? w.top);
+      G.rope = toward(G.rope, r, HOIST * dt);
+      if (G.rope === r) { G.phase = 'set'; G.wait = GANTRY_SET; }
+    } else if ((G.wait -= dt) <= 0) {
+      G.cur.act(w);
+      G.cur = null;
+    }
+  };
+  body.userData.tick = () => {
+    body.position.x = G.x;
+    trolley.position.z = C.trolley.pos.z + G.tz;
+    cable.scale.y = G.rope;
+    hook.position.y = C.hook.pos.y - G.rope;
+  };
+  k.dyn(body, G.x, 0, G.z);
+  return G;
 }
 
 // A helium.glb vehicle driven round its mark's closed loop (helium_plan.py mover): `pts` "x,z,F|R,wait,act;..." (F drives

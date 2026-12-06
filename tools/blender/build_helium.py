@@ -21,6 +21,8 @@
 #   col        colliders (wing_kit col(): box, cyl, hcyl)
 #   wheel      the bucket wheel (its meshes under it), turning about its axle, the pivot's x turned by `yaw` (`speed`)
 #   drill      the drill string (its meshes under it), pumping up `travel` m and turning
+#   arm        a loading arm over the pit's north bay (its meshes under it, built down), swung up about the pivot's x (turned
+#              by `yaw`) while no tank car stands under it
 #   belt       the ore conveyor's path for the game's ore lumps (`pts`: "x,y,z;..." in the place's frame)
 #   ticker     the live ticker, a canvas drum (`r`, `h`, `speed`), at its foot; blinker  a red lamp (`r`)
 #   sign       a name in canvas (`text`, `w`, `h`, `yaw`), at the board's foot; quotes  a quote board's canvas (`w`, `h`,
@@ -28,10 +30,14 @@
 #   street     a road to the ring (`x0`, `z0`, `x1`, `z1`): the game's paved road (loc.paved, ring)
 #   keep       ground kept clear of traffic pads, the ring stop and the defence pylons (`r`)
 #   crates     a container stack (`n`, `yaw`, `f`: the liveries bottom first), on the yard (y 0.3)
-#   slot       a stackers' slot: `n` containers stacked (`f` liveries) and on top the one the stackers move (`full` at the start)
+#   slot       a slot of moved containers: `n` stacked (`f` liveries) and on top the one the stackers or the gantry move
+#              (`full` at the start)
 #   mover      a vehicle the game drives round a closed loop (`model` stacker / truck, `speed`, `phase`; `pts` "x,z,F|R,wait,act;...":
 #              F drives forward into the point, R backs into it; act slot:<id> or load / dump)
-#   train      a parked land-train (`type`, `cars`), its tractor here facing the mark's yaw; truck  a parked truck (on jacks)
+#   pit        the land-trains' pit stop: `pts` "x,z;..." its one-way circuit off the haul road, `stops` "x,z;..." where the
+#              tractors stand, `trailers` "d,..." each trailer's distance behind its tractor (traffic.js pitLane)
+#   gantry     the pit's gantry crane (build_gantry.py), travelling along x from `x0` to `x1`
+#   truck      a parked truck (on jacks)
 #   solar      the game's solar field (`rows`, `cols`)
 #   crane, pad, lamp, mast, flag: where the game builds its own (crane `h` `jib` `speed` `phase`; pad `kind` "ship" / "bus"
 #              and `r`; lamp, mast and flag `h`)

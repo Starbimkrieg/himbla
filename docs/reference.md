@@ -450,7 +450,8 @@ src/
                    ?helium=a|b (buildHeliumHub; docs/helium-proposals)
   market.js        Meridian stock market for the ticker
   traffic.js       pads, flights, passengers, roads, land-trains, cars; roads inside a place (loc.inner: the ILMB's inner
-                   ring and gate roads, driven by cars and buggies) and its own traffic
+                   ring and gate roads, driven by cars and buggies) and its own traffic; a place's land-train pit stop
+                   (loc.pit: the Helium-3 Exchange's, worked by settlements.js pitWorks) and its own trains
   landingPad.js    landing pad layout, colliders and waypoints; the pad assembled from fixtures.glb's kit
   roadplan.js      least-cost road routing
   wardrobe.js      wardrobe screen (main.js builds it on the first C)
@@ -639,9 +640,10 @@ tools/
                               conveyor, crusher, refinery, stacks, silos, cold boxes, radiators, substation, derrick, Horton
                               spheres, pipe racks, filling shed, canister racks, the plaza and monument; the office A "Ledger",
                               B "Holder"; draft 2's reach stacker and haul truck (helium.glb roots the game drives), the
-                              siding, loading rack, stockpile, haul track, truck shop, fuel depot, dispatch tower, battery
-                              bank, weighbridge
-    helium_plan.py         the Helium-3 Exchange's plan (where each piece stands) and its layout check
+                              pit stop's slab, loading rack (its arms pivots the game swings) and gantry rails, stockpile,
+                              haul track, truck shop, fuel depot, dispatch tower, battery bank, weighbridge
+    helium_plan.py         the Helium-3 Exchange's plan (where each piece stands, the land-trains' pit circuit) and its
+                              layout check
     build_outposts.py      -> outposts.glb, the small outposts (check with npm run check:outposts; compare with the code-built
                               ones in the viewer: ?m=outpost&kind=tower)
     build_downs_*.py       -> downs-*.glb (build_downs_dome.py -> downs-dome.glb; preview_dome.py renders it over a block model
