@@ -12,11 +12,12 @@
 #                container yard under the tower crane on the other
 #   south        the transit pads (the freighter's, two shuttles')
 #   south-west   the drive in from the ring (160 degrees) to the plaza with the He-3 monument; along it the office, the
-#                "Holder", facing the drive, and the car park across from it
+#                "Ledger", facing the drive, and the car park across from it
 #
 #   helium(site, office)  site: everything but the office; office: the office at its spot
 #   check(label)          every footprint 2 m from every other (1 m from a flat or kept one), inside loc.r (pads and roads
-#                         excepted), 6 m off the turrets, nothing tall within 8 m of the name sign over the origin
+#                         excepted; the office to 117.5), 6 m off the turrets, nothing tall within 8 m of the name sign
+#                         over the origin
 #
 # exec() it after helium_kit.py, with BUILD set (marks are written only then).
 
@@ -29,7 +30,8 @@ HE_TURRETS = [(math.cos(0.2 + i * PI) * 95, math.sin(0.2 + i * PI) * 95) for i i
 HE_SPRITE = 50.0
 DRIVE, HAUL = 160.0, 46.0              # the drive (to the plaza and the office) and the haul road (to the shed and yard)
 PLAZA_AT = (30.0, 13.0)                # along the drive: its distance out, its radius
-OFFICE_AT = (40.0, 70.0)                               # in the drive's frame (x across toward 70 degrees, z out), facing it
+OFFICE_AT = (32.0, 79.0)                               # in the drive's frame (x across toward 70 degrees, z out), facing it;
+                                                       # clear of the stacker yard, its far end at r 117 (as the pads')
 BANK = (-60.0, -56.0, 20.0, 11.0)      # x, z, R, H
 EXC_D = 42.5                           # the excavator's distance from the bank's middle (toward 37 degrees)
 EXC_S = 1.35                           # the excavator's scale
@@ -108,7 +110,7 @@ def road(deg, z0, lamps=True, lamp0=None):
 def office():
     with at(0, 0, outward(DRIVE)):
         ox, oz = OFFICE_AT
-        fx = ox - 23.0 + 0.5                                           # the forecourt, from the drive to the office's front
+        fx = ox - 16.5 + 0.5                                           # the forecourt, from the drive to the office's front
         with at(0, oz):
             put("pave2", 0.02, bx(HE_STREET_W / 2 + 0.2, 0, -28.0, fx, 0.06, 28.0))
             put("cyan", 0.0, bx(HE_STREET_W / 2 + 0.2, 0.06, -28.0, HE_STREET_W / 2 + 0.5, 0.07, 28.0))
@@ -116,10 +118,9 @@ def office():
                 if BUILD[0]:
                     mark("keep", 0.0, r=8.0)
         with at(ox, oz, -PI / 2):
-            holder()
-            foot("office", circ(21.0, 24))
-            foot("office canopy", rect(-8.0, 17.0, 8.0, 23.0), "part")
-            TALL.append(("office", *wpt(0, 0), 21.0, 75.0))
+            ledger()
+            foot("office", rect(-29.0, -13.0, 29.0, 16.5))
+            TALL.append(("office", *wpt(0, 0), 25.0, 64.0))
 
 
 def helium(site=True, office_=False):
@@ -300,7 +301,8 @@ def check(label):
                 c2 = (sum(p[0] for p in p2) / len(p2), sum(p[1] for p in p2) / len(p2))
                 bad.append(f"{n1} ({c1[0]:.0f}, {c1[1]:.0f}) and {n2} ({c2[0]:.0f}, {c2[1]:.0f}) closer than {m} m")
     for n, poly, k in FP:
-        if k != "keep" and n not in ("road", "pad", "solar", "pit lane") and max(math.hypot(x, z) for x, z in poly) > HE_R + 0.5:
+        lim = HE_R + (7.5 if n == "office" else 0.5)       # (the office's far end on the flat beyond, as the pads)
+        if k != "keep" and n not in ("road", "pad", "solar", "pit lane") and max(math.hypot(x, z) for x, z in poly) > lim:
             bad.append(f"{n} reaches past loc.r {HE_R:.0f} ({max(math.hypot(x, z) for x, z in poly):.1f})")
         if k not in ("keep", "flat"):
             for tx, tz in HE_TURRETS:

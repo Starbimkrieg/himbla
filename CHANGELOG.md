@@ -5,6 +5,11 @@ contains `[release]` (see Run and build in `docs/reference.md`). Newest first.
 
 ## Unreleased
 
+- **The Helium-3 Exchange's office is the "Ledger"** (docs/helium-proposals), not the round "Holder": the slab of ten glass
+  floors on a glazed podium, the live prices up its end, the boardroom cantilevered over the drive, the name on its roof
+  (`helium_kit.py` ledger, back from the git history; holder() goes). It stands 9 m further out along the drive than in
+  draft A, clear of the stackers' yard (`helium_plan.py` OFFICE_AT; the layout check lets the office reach 117.5 m, as far
+  as the shuttle pads). The workers' forecourt spot and the place's blurb follow it.
 - **The Helium-3 Exchange is the Meridian works round the "Holder"** (docs/helium-proposals). The proposal below, B with
   draft 2 and the pit stop, is now the Exchange for everyone: `world.js` buildMine always builds `settlements.js`
   buildHeliumHub, and the code-built Exchange (`buildHelium`) is gone, as are the `?helium=` switch and draft A,

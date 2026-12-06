@@ -1013,7 +1013,7 @@ function quoteBoard(k, n, i) {
 }
 
 // =============================================================================================
-// The Helium-3 Exchange: a Meridian works round its office, the "Holder" (docs/helium-proposals; world.js buildMine).
+// The Helium-3 Exchange: a Meridian works round its office, the "Ledger" (docs/helium-proposals; world.js buildMine).
 // helium.glb (tools/blender/build_helium.py) holds the works, the drive and the plaza, and the office, with marks where the
 // game builds its own: the tower crane, the crates, the transit pads, lamps, flood masts and flags. The bucket wheel turns, the drill pumps, ore rides the conveyor; the ticker,
 // the names and the quote boards are canvas, with the live market.
@@ -1049,7 +1049,7 @@ export function buildHeliumHub(world, loc) {
       const d = n.data;
       k.text(d.text, n.pos.x, n.pos.y + d.h / 2, n.pos.z, d.yaw || 0, d.w * 0.94, { fg: '#2ec4ff', bg: '#0d1a33', back: false, off: 0.03 });
     }
-    // the live prices: the Holder's ticker and the quote boards repaint as the market moves
+    // the live prices: the tickers and quote boards (the Ledger's up its end) repaint as the market moves
     const live = [];
     for (const n of marks('ticker')) live.push(ticker(k, n.pos.x, n.pos.y, n.pos.z, n.data.r, n.data.h, tickerText(), { fg: '#ffd23f', speed: n.data.speed || 0.014 }));
     marks('quotes').forEach((n, i) => live.push(quoteBoard(k, n, i)));

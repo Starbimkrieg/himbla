@@ -80,7 +80,7 @@ export const LOCATIONS = [
   {
     id: 'mine', name: 'Helium-3 Exchange', short: 'HE3', type: 'industrial', faction: 'meridian',
     theta: 56, phi: 82, r: 110, jobs: ['meridian'], safe: true, repair: 4, defense: { ring: 95, turrets: 2 },
-    blurb: 'Meridian strip-mine round a glass tower in a gas-holder frame: a bucket-wheel excavator, He-3 spheres and a pit stop for the freight trains. Volatile canisters, volatile prices.',
+    blurb: 'Meridian strip-mine round a glass office tower with the prices up its end: a bucket-wheel excavator, He-3 spheres and a pit stop for the freight trains. Volatile canisters, volatile prices.',
   },
   {
     id: 'meridian', name: 'Meridian Exchange', short: 'MERIDIAN', type: 'trade', faction: 'meridian', hq: true,

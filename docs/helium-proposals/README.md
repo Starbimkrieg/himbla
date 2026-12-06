@@ -1,9 +1,13 @@
 # The Helium-3 Exchange: a Meridian works round its office
 
-**Picked (December 2026): B, the "Holder", with draft 2 and the pit stop. It is the Exchange for everyone now**
-(`world.js` buildMine always builds `settlements.js` buildHeliumHub); the code-built Exchange, the `?helium=` switch and
-draft A, "Ledger", are gone (A's pictures below are the record; its kit is in the git history before the switch). The
-Asset Row's HELIUM-3 EXCHANGE is this one.
+**Picked (December 2026): B's works with draft 2 and the pit stop, round A's office, the "Ledger". It is the Exchange
+for everyone now** (`world.js` buildMine always builds `settlements.js` buildHeliumHub); the code-built Exchange and the
+`?helium=` switch are gone, and so is B's office, the round "Holder" (its pictures below are the record; its kit is in
+the git history). The Ledger stands 9 m further out along the drive than in draft A, clear of the stackers' yard, its far
+end 117 m out (as the shuttle pads'). The Asset Row's HELIUM-3 EXCHANGE is this one.
+
+| ![The Exchange as built, from above](final_aerial.jpg) | ![The Ledger from the drive](final_office.jpg) |
+|---|---|
 
 The brief (December 2026): the Helium-3 Exchange should be more of an industrial area, still in Meridian's style, with a
 large office as the main building, a standout piece that isn't in the middle.
@@ -176,6 +180,6 @@ are loaded and unloaded. The parked rigs are gone; the trains are the road netwo
 
 ## Decided
 
-1. **The office:** B, Holder.
+1. **The office:** B, Holder; then A, Ledger, in its place (the building wanted all along).
 2. **Draft 2 with the pit stop**, as it stands.
 3. **Shipped** (December 2026): it is the Exchange for everyone; the code-built one is gone.

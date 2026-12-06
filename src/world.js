@@ -1350,7 +1350,7 @@ export class World {
   buildMine(loc) {
     buildHeliumHub(this, loc);
     // (its people keep to the plaza, the office's forecourt, the dispatch tower's foot, the fuelling island, the gatehouse)
-    const spots = [[-28, 10, 11], [-52, 32, 5], [-7, 42, 2], [-4, 24, 1.5], [80, 61.5, 2]];
+    const spots = [[-28, 10, 11], [-70, 38, 4.5], [-7, 42, 2], [-4, 24, 1.5], [80, 61.5, 2]];
     const area = (out) => {
       const [x, z, r] = spots[Math.floor(this.r() * spots.length)], a = this.r() * Math.PI * 2, d = this.r() * r;
       out.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d);

@@ -213,7 +213,7 @@ Wreck it for ₵800 and, the first time, his Junk Mortar. Not while you ride wit
 | Location | Faction | Notes |
 | --- | --- | --- |
 | International Moon Base (ILMB) | SPACECOM | Fortress with an inner ring road through its four gates, driven by its own traffic; four quarters round it: transit (passenger terminal, bus and freighter pads, the Earth rocket on its gantry, cargo shed and container yard), the motor pool (the repair bay: a garage with vehicles up on lifts, depot, barracks, patrol rovers), power and industry (tank farm, pipe bridge, solar fields) and the civilian quarter (houses, shops on a market lane, the family domes); parking lots with faction cars; job board, six buildings joined by skywalks: Hydroponics (a greenhouse dome lit by heliostats), Meridian Labs (a sky lab on a leaning pylon), the Vostok Hangar (open to skate into), the Daedalus Relay (phased arrays), the Power Block (a D-He3 fusion plant you can drive under) and the Kepler Habitat (the Orrery ring) |
-| Meridian Exchange · Shackleton Radar Array · Helium-3 Exchange | Meridian | Trade hub: the Halo (a glass tower in a ring of live prices) on a plaza, a shopping street, the logistics hub with the transit pads, the motor pool; radar dishes; the Helium-3 works round the "Holder", with a pit stop where the freight trains fill up and swap containers |
+| Meridian Exchange · Shackleton Radar Array · Helium-3 Exchange | Meridian | Trade hub: the Halo (a glass tower in a ring of live prices) on a plaza, a shopping street, the logistics hub with the transit pads, the motor pool; radar dishes; the Helium-3 works round the "Ledger" (a glass office slab), with a pit stop where the freight trains fill up and swap containers |
 | Kepler Civic Center · Tranquility Commons · Aldrin Heights · Twilight Waystation · Hertzsprung Refuge | Kepler | Towns, rest and repair: hab domes, raised modules and longhouses round lanes and courts of cleared regolith, shops and market stalls (Main Street at Twilight, the Caterpillar at Aldrin, the Courtyard at Tranquility and Hertzsprung); the Civic Center has Earthrise Hall and the one road |
 | Farside Listening Post | SPACECOM (dark side) | Hazard-pay dish array |
 | Bastion Vostok-9 · Vostok-4 Outpost | Vostok | Restricted. The Blockhouse: a concrete command block with a glazed cab, two-storey barracks, a steel motor shed, T-wall panels with a catwalk, cast gun towers; a ring road and a road out through the gap in the wall |
@@ -477,7 +477,7 @@ src/
     gantry.glb       container gantry and box container
     garage.glb       Meridian motor-pool garages (colliders as pivots)
     meridian.glb     the Meridian Exchange: its site and the Halo (docs/meridian-proposals/hub.md)
-    helium.glb       the Helium-3 Exchange: its works, its office (the "Holder") and the vehicles it drives (docs/helium-proposals)
+    helium.glb       the Helium-3 Exchange: its works, its office (the "Ledger") and the vehicles it drives (docs/helium-proposals)
     power.glb        ILMB Power Block, the D-He3 fusion plant (colliders and lamps as pivots)
     habitat.glb      ILMB Kepler Habitat, the Orrery ring (colliders and the turning orbit ring as pivots)
     hydroponics.glb, labs.glb, hangar.glb, relay.glb  the ILMB's other wings: Hydroponics, Meridian Labs, Vostok Hangar,
@@ -639,7 +639,7 @@ tools/
                               where the game stands its own pieces (settlements.js buildHeliumHub)
     helium_kit.py          the Helium-3 Exchange's kit, on meridian_kit.py's: the bank, the bucket-wheel excavator, the ore
                               conveyor, crusher, refinery, stacks, silos, cold boxes, radiators, substation, derrick, Horton
-                              spheres, pipe racks, filling shed, canister racks, the plaza and monument; the office "Holder";
+                              spheres, pipe racks, filling shed, canister racks, the plaza and monument; the office "Ledger";
                               the reach stacker and haul truck (helium.glb roots the game drives), the
                               pit stop's slab, loading rack (its arms pivots the game swings) and gantry rails, stockpile,
                               haul track, truck shop, fuel depot, dispatch tower, battery bank, weighbridge

@@ -1,5 +1,5 @@
 # The Helium-3 Exchange for Blender (4.2+ / 5.x), exported to src/assets/helium.glb: the works, the drive and the plaza
-# (helium_plan.py helium) and the office, the "Holder" (helium_kit.py holder; docs/helium-proposals). The game builds the
+# (helium_plan.py helium) and the office, the "Ledger" (helium_kit.py ledger; docs/helium-proposals). The game builds the
 # Exchange from it (src/world.js buildMine, src/settlements.js buildHeliumHub).
 #
 # headless:   blender -b --python tools/blender/build_helium.py   (or MOONRUNNER_REPO=<repo> python3 ...; MOONRUNNER_EXPORT=0
@@ -11,7 +11,7 @@
 #   helium_site        everything but the office: the bank, the excavator, the conveyor, the crusher, the refinery, stacks,
 #                      radiators, cold boxes, the derrick, the spheres, pipe racks, the filling shed, canister racks, the
 #                      yard's slab, the plaza and monument, the car park, quote boards
-#   helium_office      the office, the "Holder"
+#   helium_office      the office, the "Ledger"
 #   helium_stacker     a reach stacker (the game drives it): `lift` the boom (pitched about x at its heel), under it
 #                      `spreader` (kept level), under that `box` (where the carried container hangs: its top middle)
 #   helium_truck       a haul truck: `lift` the bed (tipped about x at its rear hinge), under it `load` (the ore, shown when full)
